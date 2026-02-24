@@ -1,0 +1,416 @@
+micro_llm_stack:
+  description: >
+    Sub-3B model configuration for SellBot 2.0 edge and on-device inference.
+    Complements the server LLM stack (Qwen2.5-7B / Mistral-7B / Qwen2.5-32B)
+    by handling routing and simple responses at the device level.
+  last_updated: "2026-02"
+
+  # ─────────────────────────────────────────────────────────────────────
+  # SELLBOT 2.0 MICRO LLM ASSIGNMENTS
+  # ─────────────────────────────────────────────────────────────────────
+
+  sellbot_assignments:
+
+    sales_partner_mobile:
+      description: On-device model for Sales Partner Android/iOS app
+      primary_model: gemma-3n-e2b
+      fallback_model: qwen3-1.7b
+      deployment: on_device
+      framework: executorch
+      quantization: int4
+      effective_ram: "~2 GB"
+      use_cases:
+        - WhatsApp intent pre-screen
+        - Offline lead lookup from local cache
+        - L3 form pre-fill suggestion from visit notes
+        - KB FAQ answering from cached chunks
+        - Post-visit sentiment classification
+        - Voice note parsing (Gemma-3n multimodal)
+      tool_calling: false  # Gemma-3n-E2B; use Qwen3-1.7b fallback for tool calls
+      offline_capable: true
+      sync_on_connect: true
+
+    whatsapp_pre_screen:
+      description: On-device intent router that decides server escalation
+      model: qwen3-1.7b
+      deployment: on_device
+      framework: ollama  # for desktop/laptop CRM Exec; ExecuTorch for mobile
+      quantization: q4_k_m
+      vram: "~1.1 GB"
+      latency_target: "<150ms"
+      use_cases:
+        - Binary: simple request vs complex request
+        - Intent classification for MOD-A3 (WhatsApp routing)
+        - Post-visit sentiment (MOD-A4)
+        - Support ticket category (MOD-C3)
+      tool_calling: true
+      escalation_rule: "If confidence < 0.85 → forward to server Qwen2.5-7B"
+
+    kb_local_cache:
+      description: Local KB Q&A using cached RAG chunks
+      model: qwen2.5-1.5b
+      deployment: on_device
+      framework: ollama
+      quantization: q4_k_m
+      vram: "~1.0 GB"
+      context_window: 128K
+      use_cases:
+        - KB document Q&A from cached chunks (MOD-A2 offline)
+        - FAQ answering without server round-trip
+      local_vector_index: sqlite-vec  # or FAISS Mobile
+      cache_ttl: "7 days"
+      cache_update: "nightly over WiFi"
+      tool_calling: true
+
+    cpu_only_fallback:
+      description: CPU-only server fallback when GPU server is unavailable
+      models:
+        routing: qwen3-0.6b
+        decisions: qwen3-1.7b
+      deployment: cpu_server
+      framework: ollama
+      quantization: q4_k_m
+      use_cases:
+        - Intent routing when Qwen2.5-3B server unreachable
+        - Simple lead lookup responses
+        - Basic task suggestions
+      throughput: "15-35 tokens/s (modern server CPU)"
+
+  # ─────────────────────────────────────────────────────────────────────
+  # MODEL CATALOG — FULL SPECS
+  # ─────────────────────────────────────────────────────────────────────
+
+  models:
+
+    - id: qwen3-1.7b
+      name: Qwen3-1.7B-Instruct
+      developer: Alibaba
+      params: 1.7B
+      license: Apache 2.0
+      release: "2025-04"
+      context_window: 32K
+      vram:
+        bf16: "3.4 GB"
+        q8: "1.7 GB"
+        q4_k_m: "1.1 GB"
+      benchmarks:
+        mmlu: 62.6
+        gsm8k: 75.4
+        evalplus: 52.7
+      tool_calling: true
+      languages: 119
+      thinking_mode: true  # dual-mode: /think or /no_think
+      training_tokens: 36T
+      ollama_pull: "ollama pull qwen3:1.7b"
+      deployment_targets: [android, ios, cpu_server, raspberry_pi]
+      sellbot_roles: [sales_partner_routing, whatsapp_pre_screen, offline_decisions]
+
+    - id: qwen3-0.6b
+      name: Qwen3-0.6B-Instruct
+      developer: Alibaba
+      params: 600M
+      license: Apache 2.0
+      release: "2025-04"
+      context_window: 32K
+      vram:
+        bf16: "1.2 GB"
+        q4_k_m: "0.4 GB"
+      benchmarks:
+        mmlu: 52.8
+        gsm8k: 59.6
+        evalplus: 36.2
+      tool_calling: true
+      languages: 119
+      thinking_mode: true
+      training_tokens: 36T
+      ollama_pull: "ollama pull qwen3:0.6b"
+      deployment_targets: [cpu_server, raspberry_pi, android]
+      sellbot_roles: [cpu_only_routing_fallback, ultra_low_memory_routing]
+
+    - id: qwen2.5-1.5b
+      name: Qwen2.5-1.5B-Instruct
+      developer: Alibaba
+      params: 1.54B
+      license: Apache 2.0
+      release: "2024-09"
+      context_window: 128K
+      vram:
+        bf16: "3.1 GB"
+        q4_k_m: "1.0 GB"
+      benchmarks:
+        mmlu: 60.9
+        gsm8k: 68.5
+        humaneval: 37.2
+      tool_calling: true  # Hermes-style via tokenizer_config.json
+      languages: [English, Chinese, Tamil, Hinglish, Asian_languages]
+      training_tokens: 18T
+      ollama_pull: "ollama pull qwen2.5:1.5b"
+      deployment_targets: [cpu_server, android, laptop]
+      sellbot_roles: [kb_local_cache, offline_qa]
+
+    - id: qwen2.5-0.5b
+      name: Qwen2.5-0.5B-Instruct
+      developer: Alibaba
+      params: 494M
+      license: Apache 2.0
+      release: "2024-09"
+      context_window: 128K
+      vram:
+        bf16: "1.0 GB"
+        q4_k_m: "0.35 GB"
+      benchmarks:
+        mmlu: 47.5
+        gsm8k: 41.6
+        humaneval: 30.5
+      tool_calling: true  # limited reliability
+      training_tokens: 18T
+      ollama_pull: "ollama pull qwen2.5:0.5b"
+      deployment_targets: [raspberry_pi, cpu_server, edge]
+      sellbot_roles: [minimal_classification_only]
+
+    - id: gemma-3n-e2b
+      name: Gemma-3n-E2B
+      developer: Google DeepMind
+      params_total: "~5-6B"
+      params_effective_memory: "~2B"
+      license: Gemma (permissive commercial)
+      release: "2025-06"
+      context_window: 32K
+      effective_ram: "~2 GB accelerator"
+      architecture: MatFormer + Per-Layer Embeddings (PLE)
+      vision: true
+      audio: true
+      tool_calling: false
+      ollama_pull: "ollama pull gemma3n:e2b"
+      deployment_targets: [android, ios]
+      sellbot_roles: [sales_partner_mobile_primary, multimodal_form_assist]
+      notes: >
+        PLE offloads embedding parameters to CPU. Only ~2B core transformer
+        weights reside in GPU/NPU accelerator memory.
+
+    - id: gemma-3-1b
+      name: Gemma-3-1B
+      developer: Google DeepMind
+      params: 1B
+      license: Gemma (permissive commercial)
+      release: "2025-03"
+      context_window: 32K
+      vram:
+        bf16: "2.0 GB"
+        int4: "0.5 GB"
+      benchmarks:
+        mmlu: 38.8
+        gsm8k: 38.4
+        mbpp: 46.0
+      tool_calling: false
+      vision: false
+      ollama_pull: "ollama pull gemma3:1b"
+      deployment_targets: [android, ios, raspberry_pi]
+      sellbot_roles: [lightweight_classification, l3_form_fallback]
+
+    - id: llama-3.2-3b
+      name: Llama-3.2-3B-Instruct
+      developer: Meta
+      params: 3.21B
+      license: Llama 3.2 Community License
+      release: "2024-09"
+      context_window:
+        bf16: 128K
+        quantized: 8K  # Meta's quantized variant
+      vram:
+        bf16: "6.4 GB"
+        int4: "1.8 GB"
+      benchmarks:
+        mmlu: 63.4
+        gsm8k: 77.7
+      tool_calling: true  # best-in-class sub-3B; zero-shot single/parallel/nested/multi-turn
+      ollama_pull: "ollama pull llama3.2:3b"
+      deployment_targets: [android, ios, cpu_server, laptop]
+      sellbot_roles: [reliable_tool_calling, complex_offline_decisions]
+
+    - id: llama-3.2-1b
+      name: Llama-3.2-1B-Instruct
+      developer: Meta
+      params: 1.24B
+      license: Llama 3.2 Community License
+      release: "2024-09"
+      context_window:
+        bf16: 128K
+        quantized: 8K
+      vram:
+        bf16: "2.5 GB"
+        int4: "0.7 GB"
+      benchmarks:
+        mmlu: 49.3
+        gsm8k: 44.4
+      tool_calling: true  # less reliable than 3B
+      ollama_pull: "ollama pull llama3.2:1b"
+      deployment_targets: [android, ios, raspberry_pi, cpu_server]
+      sellbot_roles: [offline_routing_fallback, low_memory_android]
+
+    - id: phi-4-mini
+      name: Phi-4-mini-instruct
+      developer: Microsoft
+      params: 3.8B
+      license: MIT
+      release: "2025-02"
+      context_window: 128K
+      architecture: Dense decoder, GQA, LongRoPE
+      vram:
+        bf16: "7.6 GB"
+        q4_k_m: "2.4 GB"
+        onnx_int4: "1.78 GB"
+      benchmarks:
+        mmlu: 67.3
+        gsm8k: 88.6
+        humaneval_plus: 68.3
+        bigbench_hard: 70.4
+      tool_calling: true  # native <|tool|> format
+      languages: 24
+      training_tokens: 5T
+      ollama_pull: "ollama pull phi4-mini"
+      deployment_targets: [flagship_android, laptop, cpu_server]
+      sellbot_roles: [l3_form_intelligence, high_accuracy_offline]
+      notes: >
+        Strongest benchmark scores in sub-4B class. GSM8K 88.6 competitive
+        with models 5-10x larger. Best choice when device has 4+ GB available RAM.
+
+    - id: smollm2-1.7b
+      name: SmolLM2-1.7B-Instruct
+      developer: Hugging Face
+      params: 1.7B
+      license: Apache 2.0
+      release: "2024-11"
+      context_window: 8K  # 16K variant available
+      vram:
+        bf16: "3.4 GB"
+        q4_k_m: "1.1 GB"
+      benchmarks:
+        gsm8k: 48.2
+        ifeval: 56.7
+        mt_bench: 6.13
+        bfcl: "27%"
+      tool_calling: true  # limited; 27% BFCL V4
+      training_tokens: 11T
+      ollama_pull: "ollama pull smollm2:1.7b"
+      deployment_targets: [browser_webgpu, android, raspberry_pi]
+      sellbot_roles: [browser_portal_offline, webgpu_deployment]
+
+    - id: smollm2-360m
+      name: SmolLM2-360M-Instruct
+      developer: Hugging Face
+      params: 360M
+      license: Apache 2.0
+      vram:
+        bf16: "0.72 GB"
+        q4_k_m: "0.18 GB"
+      tool_calling: false
+      deployment_targets: [raspberry_pi, edge_linux, wearables]
+      sellbot_roles: [extreme_edge_classification]
+
+    - id: olmo2-1b
+      name: OLMo-2-0425-1B-Instruct
+      developer: Allen Institute for AI
+      params: 1B
+      license: Apache 2.0
+      release: "2025-04"
+      context_window: "standard"
+      vram:
+        bf16: "~2 GB"
+      benchmarks:
+        mmlu: 40.0
+        gsm8k: 68.3
+        ifeval: 70.1
+      tool_calling: false
+      fully_open: true  # weights + training data + code + evals
+      huggingface_id: "allenai/OLMo-2-0425-1B-Instruct"
+      deployment_targets: [research, cpu_server]
+      sellbot_roles: [research_baseline, fully_open_requirement]
+
+  # ─────────────────────────────────────────────────────────────────────
+  # DEPLOYMENT TARGET CONFIGS
+  # ─────────────────────────────────────────────────────────────────────
+
+  deployment_targets:
+
+    android_budget:
+      ram: "6 GB total, ~3 GB available"
+      recommended_models: [qwen3-1.7b, gemma-3-1b]
+      quantization: q4_k_m
+      framework: executorch
+      backend: xnnpack  # CPU fallback for budget Arm SoCs
+
+    android_midrange:
+      ram: "8 GB total, ~4 GB available"
+      soc_examples: [Snapdragon 7s Gen 3, Dimensity 8300]
+      recommended_models: [gemma-3n-e2b, llama-3.2-3b]
+      quantization: int4
+      framework: executorch
+      backend: qualcomm_qnn  # or kleidiAI for Arm CPU
+
+    android_flagship:
+      ram: "12+ GB total"
+      soc_examples: [Snapdragon 8 Elite, Dimensity 9400]
+      recommended_models: [phi-4-mini, llama-3.2-3b]
+      quantization: q4_k_m
+      framework: executorch
+      backend: qualcomm_qnn
+      throughput: "40-91 tokens/s"
+
+    ios_iphone:
+      recommended_models: [gemma-3n-e2b, smollm2-1.7b]
+      quantization: int4
+      framework: executorch
+      backend: apple_coreml  # Apple Neural Engine
+      throughput: "60-136 tokens/s on iPhone 16+"
+
+    cpu_server_fallback:
+      purpose: "GPU server unavailable — routing only"
+      recommended_models: [qwen3-0.6b, qwen3-1.7b]
+      quantization: q4_k_m
+      framework: ollama
+      throughput: "15-35 tokens/s"
+      trigger: "GPU server health check fails"
+
+    browser_webgpu:
+      recommended_models: [smollm2-1.7b, qwen2.5-1.5b]
+      format: "q4f16_1 (MLC/WebLLM)"
+      framework: webllm
+      browser_support:
+        chrome: "113+ (desktop), 121+ (Android)"
+        safari: "26+ (iOS)"
+      performance: "~80% of native GPU throughput"
+
+    raspberry_pi:
+      hardware: "Raspberry Pi 5 (8 GB RAM recommended)"
+      recommended_models: [qwen3-0.6b, smollm2-360m]
+      quantization: q4_k_m
+      framework: llama_cpp
+      throughput:
+        qwen3_0.6b: "~15 tokens/s"
+        smollm2_360m: ">20 tokens/s"
+
+  # ─────────────────────────────────────────────────────────────────────
+  # ROUTING DECISION TABLE
+  # ─────────────────────────────────────────────────────────────────────
+
+  routing_rules:
+    handle_on_device:
+      conditions:
+        - single_lead_lookup: true
+        - kb_answer_from_cache: true
+        - cache_age_max_days: 7
+        - model_confidence_min: 0.85
+        - requires_crm_write: false
+        - requires_approval: false
+      models: [qwen3-1.7b, qwen2.5-1.5b, gemma-3n-e2b]
+
+    escalate_to_server:
+      conditions:
+        - pipeline_analytics: true
+        - crm_write_required: true
+        - approval_workflow: true
+        - daily_insights: true
+        - multi_lead_comparison: true
+        - confidence_below_threshold: true
+      server_models: [qwen2.5-7b, mistral-7b, qwen2.5-32b]

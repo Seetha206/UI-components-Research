@@ -1,0 +1,1962 @@
+# ============================================================
+# SellBot 2.0 — Complete Product Specification
+# ============================================================
+
+section_1_css_core_control_system:
+  name: "CSS (Core Control System)"
+  description: "SellBot control room. Without this, CRM = just a data entry tool."
+
+  purpose:
+    - "People discipline create pannradhu (daily usage + follow-up discipline)"
+    - "Process enforce pannradhu (stage skipping / wrong work prevent)"
+    - "Owner visibility create pannradhu (who is working, what is pending)"
+    - "All engines (AI, WhatsApp, Social) run properly by rules + permissions"
+
+  five_core_pillars:
+    CSS-1: "Roles + Hierarchy + Permissions"
+    CSS-2: "Mandatory Data + Locks + Validation"
+    CSS-3: "SLA Timers + Task System + Escalations"
+    CSS-4: "Approval System + Audit Trail"
+    CSS-5: "Notification Control (Internal + WhatsApp/Email triggers)"
+
+  css_1_roles_hierarchy_permissions:
+    roles:
+      - Super Admin (Owner)
+      - Manager / Medium Admin
+      - CRM Executive
+      - Sales Partner / BDM
+      - Support Admin
+
+    permission_rules:
+      super_admin: "full control + overrides"
+      manager: "approve + assign + monitor team + edit most records"
+      crm_executive: "create/update leads + tasks + visit booking + notes (no pricing override)"
+      sales_partner_bdm: "site visit forms + negotiation input + booking initiation (no delete)"
+      support_admin: "tickets only (loan/docs/payment), cannot edit sales pipeline"
+
+    important_notes:
+      - "Who can do what must be fixed, otherwise misuse happens."
+      - "Partner view is limited (only their leads, their reports, their campaigns)."
+
+  css_2_mandatory_data_locks_validation:
+    goal: "Garbage-in = Garbage-out. So CSS enforces clean data."
+
+    minimum_mandatory_fields_lead_entry:
+      - "Name (if available)"
+      - "Mobile (must)"
+      - "Source (must)"
+      - "Project Tag (must OR later via project picker)"
+      - "Assigned Owner (must after entry)"
+      - "Intent Stage (Inquiry/Interest/Deep Interest)"
+
+    locks:
+      - "Hot/Warm/Cold/Junk cannot be marked unless L3 Deep Interest form completed"
+      - "Booking/Hold cannot be created unless project selected + visit status updated (configurable)"
+      - "Ticket must be created for Loan/Docs/Payment queries (no 'notes only' allowed)"
+
+    duplicate_control: "Same mobile -> show duplicate warning -> merge/attach history"
+
+  css_3_sla_timers_task_system_escalations:
+    why: "CRM success depends on tasks + discipline, not features."
+
+    sla_timers_configurable:
+      SLA-1: "First Touch: new lead must be touched within X mins/hrs"
+      SLA-2: "Follow-up: interest/deep interest must have next action within X hrs"
+      SLA-3: "Visit Confirmation: scheduled visit must be confirmed within X hrs"
+      SLA-4: "Post-Visit Follow-up: within 24 hrs after visit completion"
+      SLA-5: "Ticket Resolution: support tickets within X hrs/days"
+
+    task_system:
+      core_rule: "Every lead must have 'Next Action' always"
+      task_types:
+        - Call
+        - WhatsApp follow-up
+        - Site visit booking
+        - Site visit confirmation
+        - Price share
+        - Booking discussion
+        - Token payment follow-up
+        - Support ticket follow-up
+      task_status:
+        - Open
+        - Done
+        - Overdue
+        - "Rescheduled (with reason mandatory)"
+
+    escalation_ladder:
+      - "Overdue → notify owner (CRM user)"
+      - "If repeated / critical → notify Manager"
+      - "If revenue-critical (hold expiry/hot lead) → notify Super Admin"
+
+  css_4_approval_system_audit_trail:
+    approvals:
+      knowledge_base:
+        flow: "Mother Document → Approved KB"
+        created_by: automation
+        approved_by: "Manager/Super Admin only"
+        rule: "Only approved KB is used by WhatsApp bot"
+      social_media:
+        flow: "Draft → Review → Approved → Scheduled"
+        rule: "Prevents wrong poster/video going live"
+      negotiation_discount_offer:
+        rule: "Sales partner cannot promise random price"
+        control: "Needs manager approval above threshold"
+
+    audit_trail:
+      type: "non-editable log"
+      tracks:
+        - who created
+        - who edited
+        - what changed
+        - when changed
+        - approval action logs
+
+  css_5_notification_control:
+    internal_notifications:
+      - task due
+      - overdue alerts
+      - lead assigned alerts
+      - visit schedule/confirm alerts
+      - ticket alerts
+
+    engine_triggers:
+      - "WhatsApp Bot triggers depend on lead events + approvals"
+      - "Social Media scheduler depends on approval status + calendar time"
+      - "AI Insights depend on event logs + KPI scores"
+
+    notification_preferences:
+      - "Role-based notification control (avoid spam)"
+      - "Owner receives only critical + daily digest"
+
+  css_integrations:
+    section_2_project_setup:
+      - "permissions on project asset editing"
+      - "KB approval rules"
+    section_3_profit_path:
+      - "stage locks, SLA enforcement, handoff rules"
+    section_4_people:
+      - "KPI measurement comes from tasks/events tracked by CSS"
+    section_5_dashboards:
+      - "top 6 widgets are fed from SLA + tasks + compliance"
+    section_6_reports:
+      - "people reports, compliance reports, SLA reports"
+    section_7_database:
+      - "movement rules (Nurture/Lost/Client/Exit) governed by CSS"
+    section_8_social_media:
+      - "approvals + scheduler rules"
+    section_9_ai_alerts:
+      - "event logs + KPI engine + escalations"
+    section_10_whatsapp_automation:
+      - "KB approval + stage triggers + opt-out policy"
+
+  business_owner_view: >
+    CSS is the police + traffic system.
+    It makes sure: leads don't get missed, team doesn't cheat the process,
+    owner sees everything, automation works without confusion.
+
+  developer_build_checklist:
+    Build-1: "Role-based access control (RBAC)"
+    Build-2: "Field validation + stage locks"
+    Build-3: "Task engine + SLA timer engine"
+    Build-4: "Escalation rules engine"
+    Build-5: "Approval workflows (KB / Social / Discount)"
+    Build-6: "Audit trail (immutable logs)"
+    Build-7: "Notification dispatcher (internal + WhatsApp triggers)"
+
+  team_daily_usage:
+    - "Every day they see: tasks due + overdue + next action"
+    - "They cannot move wrong stages without completing required steps"
+    - "They get reminders before owner scolds them"
+    - "System guides them like a 'manager'"
+
+
+# ============================================================
+section_2_project_setup:
+  name: "Project Setup"
+
+  purpose:
+    - "Every project must be system-ready before marketing/sales starts"
+    - "Project assets, legal proofs, pricing, FAQs, scripts all in one place"
+    - "Communication Template → Mother Document → Approved Knowledge Base"
+    - "CRM team, sales partner, WhatsApp bot, social media engine all use same message"
+
+  master_models:
+    PS-1: "Project Master Profile (Basic)"
+    PS-2: "Legal & Approvals Vault (Trust)"
+    PS-3: "Inventory / Availability Control (Units/Plots)"
+    PS-4: "Pricing & Offer Rules (Controlled)"
+    PS-5: "Project Assets Library (Creative Vault)"
+    PS-6: "Communication Template (Input Form)"
+    PS-7: "Mother Document Generator (Automation)"
+    PS-8: "Knowledge Base Approval + Versioning"
+    PS-9: "Sales Enablement Kit (Scripts/Objections/FAQs)"
+    PS-10: "Project Link Hub (Website/Landing/Maps/UTM)"
+    PS-11: "Team & Ownership Mapping (Who handles this project)"
+
+  ps_1_project_master_profile:
+    mandatory_fields:
+      - Project Name
+      - "Location (Area + City)"
+      - Google Map link
+      - "Project Type: Plot/Villa/Apartment/Commercial"
+      - "Approval Type: DTCP/CMDA/RERA/Panchayat (choose)"
+      - "Stage: Pre-Launch / Launch / Selling / Sold Out"
+      - "Primary Contact Number (business number)"
+    nice_to_have:
+      - "Nearby landmarks (3)"
+      - "Road width (if applicable)"
+      - "Distance highlights (airport, bus stand, IT park)"
+    usage: "Used in WhatsApp Project Picker + Social captions + Reports"
+
+  ps_2_legal_approvals_vault:
+    goal: "prevent document mix-up, build buyer confidence"
+    documents_to_upload:
+      - "DTCP / CMDA approval copy"
+      - "RERA certificate (if applicable)"
+      - "Patta / Chitta / EC (relevant)"
+      - "Layout approval / plan"
+      - "Parent documents (optional, internal)"
+      - "Sale deed templates (internal)"
+      - "Loan eligibility bank list (if available)"
+    access_control:
+      super_admin_manager: "view + edit"
+      crm_sales_partner: "view only"
+    rule: "Only Approved documents can be shared to customer via WhatsApp bot"
+
+  ps_3_inventory_availability_control:
+    why: "Visit booking + pricing only works if inventory is clean."
+
+    plot_project:
+      fields:
+        - Plot No
+        - Sqft / Cent
+        - "Facing (N/E/S/W)"
+        - "Corner plot? (yes/no)"
+        - "Status: Available / Hold / Booked / Blocked"
+
+    apartment_villa:
+      fields:
+        - Unit No
+        - BHK
+        - Floor
+        - Facing
+        - "Status: Available/Hold/Booked"
+
+    rules:
+      - "Hold expiry rule (24/48 hrs configurable)"
+      - "Booking locks unit"
+      - "Inventory change audit log"
+
+    output_used_by:
+      - WhatsApp Project Picker
+      - Booking flow
+      - "AI risk alerts (hold expiry)"
+      - "Reports (availability + conversions)"
+
+  ps_4_pricing_offer_rules:
+    why: "team should not promise random rates."
+    store:
+      - "Base price (per sqft/cent/unit)"
+      - "Additional charges (EB, registration guidance, maintenance, etc.)"
+      - "Offer rules (festival offer, early bird)"
+      - discount_thresholds:
+          up_to_x_percent: "Manager can approve"
+          above_x_percent: "Super Admin approve"
+    output:
+      - "Approved price sheet link (PDF)"
+      - "WhatsApp bot can share only approved pricing docs"
+
+  ps_5_project_assets_library:
+    assets:
+      - Brochure PDF
+      - "Poster set (launch, USP, location, trust, CTA)"
+      - videos:
+          - "30 sec reel"
+          - "60 sec reel"
+          - "YouTube long video"
+      - Site photos
+      - "Drone shots (if available)"
+      - "Testimonials (if available)"
+    tagging:
+      - "asset_type (poster/video/pdf)"
+      - "platform suitability (IG/FB/LinkedIn/YT/GMB)"
+      - "approval status (Draft/Approved)"
+    output_used_by:
+      - "Social Media Engine scheduling"
+      - "WhatsApp bot quick share"
+      - "Sales partner site visit share"
+
+  ps_6_communication_template:
+    importance: "MOST IMPORTANT"
+    description: "This is what promoter fills (simple but complete)"
+    must_capture:
+      - "Target buyer types (who)"
+      - "Core problems buyer faces"
+      - "Project features (facts)"
+      - "Advantages (why better)"
+      - "Benefits (buyer outcome)"
+      - "USPs (3-5)"
+      - "Location highlights (3-7)"
+      - "Trust points (approvals, builder history)"
+      - "Price positioning (budget/luxury)"
+      - "Objections list (10 common)"
+      - "Best answers (short)"
+    nice_to_have:
+      - "Competitors list + differences"
+      - "Customer testimonial lines"
+      - "Offer / urgency points"
+    feeds:
+      - Mother Document Generator
+      - Knowledge Base
+      - Social captions
+      - "Scripts & objection handling"
+
+  ps_7_mother_document_generator:
+    type: automation
+    input: "Communication Template + Inventory summary + Legal highlights"
+    output: "Mother Document PDF/Doc (project-wise)"
+    mother_document_contains:
+      - Project overview
+      - Features/Benefits
+      - "FAQs (20-50)"
+      - "Objection handling (Feel-Felt-Found style)"
+      - "Short sales copy (AIDA/PAS)"
+      - WhatsApp message templates
+      - Site visit script
+      - Booking script
+      - Follow-up scripts
+    rule: "Auto-generated output is NOT live until approved"
+
+  ps_8_knowledge_base_approval_versioning:
+    workflow: "Draft KB → Review → Approved → Live"
+    who_approves: "Manager / Super Admin only"
+    version_control:
+      - "KB v1, v2, v3..."
+      - "Change log: what changed & why"
+    runtime_behavior:
+      - "WhatsApp bot answers ONLY from Approved KB"
+      - "If question not found → create task/ticket and notify CRM"
+
+  ps_9_sales_enablement_kit:
+    auto_created_from: "Mother Document"
+    contents:
+      - "Elevator pitch (30 sec)"
+      - "Call script (inbound)"
+      - "WhatsApp follow-up templates"
+      - "Objection handling library"
+      - "Visit discussion checklist"
+      - "Booking checklist"
+      - "Support handover FAQ (loan/docs/payment)"
+    output: "One Project Sales Kit PDF"
+
+  ps_10_project_link_hub:
+    store:
+      - "Website page link (if any)"
+      - Landing page link
+      - WhatsApp click-to-chat link
+      - Call CTA link
+      - Map link
+      - UTM templates for campaigns
+    reason: "Tracking Bot + Social campaigns + WhatsApp campaigns need consistent links"
+
+  ps_11_team_ownership_mapping:
+    assign:
+      - "Project Manager (who controls)"
+      - "Primary CRM Executive(s)"
+      - "Sales partner list / BDM list"
+      - "Support admin for this project"
+      - Escalation manager
+    rules:
+      - "Lead assignment rules depend on this mapping"
+      - "WhatsApp marketing partner_tag depends on this mapping"
+
+  business_owner_explanation: >
+    Project Setup = once you fill details one time,
+    our system will automatically create:
+    Knowledge base, FAQs answers, sales scripts, social captions, posters scheduling readiness.
+    So sales team works fast and consistent.
+
+  developer_build_checklist:
+    Build-1: "Project Master + status lifecycle"
+    Build-2: "Document vault + permission control"
+    Build-3: "Inventory module + hold/booking locks"
+    Build-4: "Pricing module + approval thresholds"
+    Build-5: "Asset library + tags + approvals"
+    Build-6: "Communication Template form"
+    Build-7: "Mother Document generator pipeline"
+    Build-8: "KB approval + versioning + search"
+    Build-9: "Sales kit exporter (PDF/doc)"
+    Build-10: "Link hub + UTM support"
+    Build-11: "Project team mapping + assignment rules"
+
+  team_daily_usage:
+    - "CRM uses project picker + price/FAQ answers confidently"
+    - "Sales partner uses site visit checklist + scripts"
+    - "Support admin uses KB FAQs for loan/docs answers"
+    - "Manager approves KB + creatives + offers without confusion"
+
+
+# ============================================================
+section_3_profit_path:
+  name: "Profit Path (Source → Journey → Money → Exit)"
+
+  purpose:
+    - "CRM = Conversion + Revenue control system, not just Lead management tool"
+    - "Every lead must have: Entry rule → Movement rule → Qualification rule → Exit rule"
+    - "Money is made only if this path is disciplined"
+
+  master_flow:
+    - Lead Source
+    - Lead Entry
+    - "Intent Stage (Inquiry / Interest / Deep Interest)"
+    - "Qualification (only after Deep Interest)"
+    - Visit
+    - Negotiation
+    - "Hold / Token"
+    - Booking
+    - Client DB
+    - "OR Exit paths (Nurture / Lost / Junk / Dormant)"
+
+  lead_sources:
+    S1: "Online Ads / Website / Landing Page"
+    S2: "Real Estate Portals (Magicbricks / 99acres / Housing)"
+    S3: "Offline Events (Stall / Expo / QR)"
+    S4: "Walk-in (Site)"
+    S5: "Walk-in (Office)"
+    S6: "Direct Calls"
+    S7: "Referrals (Customer / Broker / Partner)"
+    S8: "WhatsApp / Social Campaigns / Bulk Import"
+    rule: "Source is permanent (never edited later). AI + Reports depend on correct source tagging."
+
+  lead_entry_rules:
+    mandatory_at_entry:
+      - Mobile number
+      - Source
+      - "Assigned CRM owner (same day)"
+      - "Project tag (immediate or later via project picker)"
+    entry_behavior:
+      online_portal: "auto injected via Tracking Bot"
+      walkin_call_referral: "manual entry by CRM/Partner"
+      whatsapp_campaigns: "auto tagged campaign_id"
+    css_enforcement:
+      - "Lead cannot stay 'Unassigned'"
+      - "Duplicate mobile → merge history"
+
+  intent_stages:
+    description: "Intent Stage = seriousness, NOT qualification."
+    stages:
+      I1_inquiry:
+        - Browsing
+        - Just asking
+        - Long timeline
+        - No clear budget
+      I2_interest:
+        - Asking price / availability
+        - Responding to follow-ups
+        - Wants details / discussion
+      I3_deep_interest:
+        - Wants site visit
+        - Asking booking / token
+        - Serious comparison
+    rules:
+      - "WhatsApp Bot can assign intent stage"
+      - "Humans can update intent stage"
+      - "AI watches intent stagnation"
+
+  qualification_rule:
+    important: "No Hot / Warm / Cold / Junk before Deep Interest"
+    conditions:
+      - "Deep Interest stage AND"
+      - "L3 Deep Interest Form completed"
+    outputs:
+      - Hot
+      - Warm
+      - Cold
+      - Junk
+    why:
+      - "Prevent fake pipeline"
+      - "Prevent over-reporting"
+      - "Prevent CRM misuse"
+
+  l3_deep_interest_form:
+    mandatory_details:
+      - "Preferred locations (1/2/3)"
+      - Budget clarity
+      - Timeline clarity
+      - "Project(s) shortlisted"
+      - Main objections
+      - Decision maker info
+      - "Funding mode (own/loan/mixed)"
+    output:
+      - "Qualification tag applied"
+      - "AI risk/opportunity engine activated"
+
+  site_visit_flow:
+    description: "Revenue Accelerator"
+    visit_stages:
+      - Visit Scheduled
+      - Visit Confirmed
+      - Visit Completed
+      - "Visit Cancelled / No-show"
+    rules:
+      - "Visit must be confirmed before scheduled time"
+      - "Post-visit follow-up mandatory within 24 hrs"
+      - "Visit notes mandatory (for completed visits)"
+    visit_types:
+      - Casual visit
+      - "Detailed visit (BDM/Sales Partner fills form → PDF)"
+    ai_watches:
+      - Visit drop-offs
+      - No follow-up after visit
+
+  negotiation_offer_flow:
+    inputs:
+      - Price objections
+      - Comparison projects
+      - Customer demand
+      - Special requests
+    controls:
+      - Discount threshold approvals
+      - Offer validity period
+      - Audit log of promises
+    output:
+      - "Proceed to Hold"
+      - "OR Move to Follow-up / Nurture"
+
+  hold_token_booking_flow:
+    hold:
+      - "Unit marked Hold"
+      - "Expiry timer starts (24/48 hrs)"
+    token:
+      - "Payment follow-up task created"
+      - "AI monitors expiry risk"
+    booking:
+      - "Booking confirmed"
+      - "Lead moves to Client DB"
+      - "Revenue logged"
+    rules:
+      - "Hold without follow-up = alert"
+      - "Expired hold = auto status update"
+
+  exit_paths:
+    E1_nurture_db:
+      description: "Interested but not now"
+      reasons:
+        - Long timeline
+        - Follow-up later
+    E2_lost_db:
+      description: "Explicitly said no"
+      reasons:
+        - Chose competitor
+        - Price mismatch
+    E3_junk_db:
+      description: "Fake enquiry"
+      reasons:
+        - No response after multiple attempts
+        - Irrelevant requirement
+    E4_dormant_db:
+      description: "No activity for X days"
+      note: "Can be reactivated later"
+    E5_client_db:
+      description: "Booking done"
+      note: "Post-sales journey starts"
+    rules:
+      - "Exit reason mandatory"
+      - "AI + reports depend on exit clarity"
+
+  money_visibility:
+    owner_can_see:
+      - Leads by stage
+      - Visits done vs bookings
+      - Holds vs tokens
+      - "Revenue pipeline (₹)"
+      - Leakage points
+
+  business_owner_explanation: >
+    Every lead will either: Move forward and give money,
+    Or exit cleanly with reason. Nothing is stuck, nothing is fake.
+
+  developer_build_checklist:
+    Build-1: "Lead stage engine (Intent + Qualification)"
+    Build-2: "Entry & assignment rules"
+    Build-3: "L3 form + validation gate"
+    Build-4: "Visit lifecycle module"
+    Build-5: "Negotiation & approval logic"
+    Build-6: "Hold/token/booking lifecycle"
+    Build-7: "Exit DB routing rules"
+    Build-8: "Revenue pipeline calculator"
+    Build-9: "AI hooks for risks/opportunities"
+
+  team_daily_usage:
+    - "CRM knows exactly what to do next"
+    - "Sales partner focuses on serious buyers"
+    - "Manager sees leakage early"
+    - "Owner sees money flow clearly"
+
+
+# ============================================================
+section_4_people_who_run_the_system:
+  name: "People Who Run The System (Roles → Daily Work → SOP Discipline → KPIs)"
+
+  purpose:
+    - "Who will use the CRM and how they should work daily"
+    - "What they should SEE, DO, COMPLETE, and UPDATE"
+    - "How they will be measured (5 Quant + 5 Qual KPIs each)"
+    - "So business owner can manage people without shouting daily"
+
+  roles:
+    P1: "Super Admin (Owner)"
+    P2: "Manager / Medium Admin (Team Leader / GM)"
+    P3: "CRM Executive (Sales CRM user)"
+    P4: "Sales Partner / BDM (Field / closing support)"
+    P5: "Support Admin (Loan/Docs/Payment tickets)"
+
+  super_admin_owner:
+    daily_view:
+      - "Top 5 AI Insights (WhatsApp)"
+      - "Pipeline summary (₹)"
+      - "Visits today / bookings today"
+      - "SLA health (team discipline)"
+      - "Critical risks (hold expiry, hot lead neglect)"
+    weekly_monthly_actions:
+      - "Approve high discounts/offers (if required)"
+      - "Review manager performance"
+      - "Review project-wise profit path (leak points)"
+      - "Decide campaign budgets & scale plan"
+    kpis:
+      quantitative:
+        1: "Total leads this week"
+        2: "Total visits this week"
+        3: "Total bookings this week"
+        4: "Token amount collected (₹)"
+        5: "Team SLA compliance %"
+      qualitative:
+        1: "Decision speed on approvals"
+        2: "System discipline enforcement"
+        3: "Review consistency (weekly review done?)"
+        4: "Lead leakage action taken"
+        5: "Customer trust complaints count (should reduce)"
+
+  manager_medium_admin:
+    core_responsibility: "Make sure the system runs daily. CRM doesn't become dead."
+    daily_view:
+      - "Today tasks due (team)"
+      - "Overdue tasks count (team)"
+      - "New leads assignment status"
+      - "Visit schedule + confirmations"
+      - "Tickets SLA breaches"
+      - "Pending approvals (KB/social/offers)"
+    daily_actions:
+      - "Assign new leads (round-robin / rule-based)"
+      - "Check overdue tasks and push completion"
+      - "Approve KB updates + social posts + offers (as per limit)"
+      - "Ensure visit confirmation discipline"
+      - "Run end-of-day 15 min review (pipeline + issues)"
+    weekly_actions:
+      - "KPI review per person"
+      - "Coaching feedback"
+      - "Reassign resources if required"
+      - "Process correction updates"
+    kpis:
+      quantitative:
+        1: "Team SLA compliance %"
+        2: "Overdue tasks count (lower is better)"
+        3: "Pipeline movement rate (Inquiry→Interest→Deep)"
+        4: "Visit completion rate %"
+        5: "Booking conversion % (visit → booking)"
+      qualitative:
+        1: "Approval turnaround speed"
+        2: "Coaching quality (team improvement)"
+        3: "Allocation fairness (no bias leads)"
+        4: "Process compliance enforcement"
+        5: "Issue resolution speed (complaints/tickets)"
+
+  crm_executive:
+    core_responsibility: "Leads touch + follow-up + convert to visit + move to Deep Interest."
+    daily_view:
+      - "My tasks due today"
+      - "New assigned leads"
+      - "Leads without next action"
+      - "Visits to schedule/confirm"
+      - "Nurture replies today"
+      - "Hot lead risk list (from AI)"
+    daily_sop:
+      D1: "First-touch new leads (within SLA)"
+      D2: "WhatsApp bot assisted qualification (Inquiry/Interest/Deep)"
+      D3: "Show Project Picker + share price/availability"
+      D4: "Book site visits + confirm"
+      D5: "After visit: update notes + next step"
+      D6: "If Loan/Docs/Payment request: create ticket + route Support"
+      D7: "If serious buyer: trigger L3 Deep Interest form completion"
+      D8: "Maintain 'Next Action' always (no lead should be idle)"
+    kpis:
+      quantitative:
+        1: "Leads touched per day"
+        2: "First touch SLA compliance %"
+        3: "Follow-ups completed vs due %"
+        4: "Visits scheduled count"
+        5: "Visit-to-DeepInterest conversion %"
+      qualitative:
+        1: "Notes quality (clear customer need + objection)"
+        2: "Correct stage usage (no fake hot)"
+        3: "Objection tagging accuracy"
+        4: "Customer handling speed/clarity"
+        5: "Proper handoff to support/admin when needed"
+
+  sales_partner_bdm:
+    core_responsibility: "Site visit experience + negotiation + booking push."
+    daily_view:
+      - "Today site visits list"
+      - "Deep interest leads assigned to me"
+      - "Pending negotiation approvals"
+      - "Holds expiring list"
+      - "Booking discussions pending"
+    daily_sop:
+      D1: "Conduct site visit (casual/detailed)"
+      D2: "Fill site visit form (detailed visit) → submit PDF"
+      D3: "Capture real objections & competitor references"
+      D4: "Start negotiation properly (no random promises)"
+      D5: "Push hold/token when customer is ready"
+      D6: "Coordinate with CRM executive for follow-up plan"
+      D7: "Update visit outcomes same day (mandatory)"
+    kpis:
+      quantitative:
+        1: "Visits conducted count"
+        2: "Detailed visit forms submitted count"
+        3: "Booking discussions initiated"
+        4: "Holds created count"
+        5: "Token conversion % (hold→token)"
+      qualitative:
+        1: "Site visit documentation quality (PDF completeness)"
+        2: "Follow-up discipline after visit"
+        3: "Negotiation approval compliance"
+        4: "Customer sentiment capture accuracy"
+        5: "Promise honesty (no false commitments)"
+
+  support_admin:
+    core_responsibility: "Close support requests fast. Keep sales team free."
+    daily_view:
+      - "New tickets"
+      - "Tickets nearing SLA breach"
+      - "Pending document requests"
+      - "Closed tickets today"
+      - "Reopen tickets list"
+    daily_sop:
+      D1: "Acknowledge ticket within SLA"
+      D2: "Send required doc checklist"
+      D3: "Coordinate with customer + internal team"
+      D4: "Update ticket notes properly"
+      D5: "Close ticket with confirmation"
+      D6: "Escalate complex cases to Manager"
+    kpis:
+      quantitative:
+        1: "Tickets closed count"
+        2: "Ticket SLA compliance %"
+        3: "Avg resolution time"
+        4: "Pending tickets count"
+        5: "Reopen rate %"
+      qualitative:
+        1: "Document checklist accuracy"
+        2: "Customer communication clarity"
+        3: "Escalation correctness"
+        4: "Notes cleanliness"
+        5: "Coordination quality with CRM"
+
+  role_interactions:
+    crm_to_support: "Loan / Docs / Payment queries must become tickets"
+    crm_to_sales_partner: "Deep Interest leads + visit scheduled"
+    sales_partner_to_crm: "Visit outcome + objections + next step"
+    manager: "Assign + approve + fix SLA + coach"
+    super_admin: "Only critical escalations + strategy decisions"
+
+  business_owner_explanation: >
+    System runs because: CRM executive does daily follow-ups,
+    Sales partner handles visits & closing, Support admin clears loan/docs,
+    Manager controls discipline, Owner sees everything without calling everyone.
+
+  developer_build_checklist:
+    Build-1: "Role-wise permission control (RBAC)"
+    Build-2: "Role-wise task views + assignment"
+    Build-3: "KPI capture engine (auto from events)"
+    Build-4: "Qualitative KPI input forms (simple scoring)"
+    Build-5: "Handoff rules (Sales/Support)"
+    Build-6: "Escalation triggers for manager/owner"
+
+
+# ============================================================
+section_5_role_wise_dashboards:
+  name: "Role-Wise Dashboards (Top 6 Only)"
+  description: "Simple UI | Daily work focus | No overload"
+
+  purpose: "Each role sees only what they need daily. Top 6 widgets only. Dashboard must drive ACTION."
+
+  common_rules:
+    D-R1: "Max 6 widgets per role"
+    D-R2: "Each widget is clickable → opens filtered list"
+    D-R3: "'My Tasks' always visible for operational roles"
+    D-R4: "No charts-heavy home screen; charts go to Reports section"
+    D-R5:
+      color_signals:
+        red: "urgent/overdue"
+        amber: "due today"
+        green: "done/healthy"
+    D-R6: "Every dashboard must show 'Today's Priority Actions' (1 line)"
+
+  super_admin_dashboard:
+    widget_1:
+      name: "Today's Profit Snapshot (₹)"
+      items:
+        - "Tokens received today (₹)"
+        - "Bookings confirmed today (count)"
+        - "Holds active (count)"
+    widget_2:
+      name: "Pipeline Health (1 view)"
+      items:
+        - "Inquiry / Interest / Deep Interest counts"
+        - "Hot/Warm/Cold counts (only after L3)"
+    widget_3:
+      name: "Critical Alerts (from AI)"
+      items:
+        - "Hot lead neglected"
+        - "Hold expiry"
+        - "SLA breach high level"
+        - "Ticket SLA breach"
+    widget_4:
+      name: "Visits & Conversions"
+      items:
+        - "Visits scheduled today"
+        - "Visits completed today"
+        - "Visit→Booking conversion (week)"
+    widget_5:
+      name: "People Performance Quick Score"
+      items:
+        - "Team SLA % today"
+        - "Top performer"
+        - "Lowest performer"
+    widget_6:
+      name: "Campaign Contribution (optional)"
+      items:
+        - "Leads from Online/Portals/WA/Social today"
+        - "Best source today"
+    action_strip:
+      - "View Top 5 Insights"
+      - "Approve Discounts"
+      - "Project Summary"
+      - "Team Review"
+
+  manager_dashboard:
+    widget_1:
+      name: "Team Tasks Due Today"
+      items:
+        - "Total due today"
+        - "Overdue count (red)"
+      click: "task list by person"
+    widget_2:
+      name: "New Leads Unassigned (must be zero)"
+      items:
+        - "Leads waiting assignment"
+      click: "assign screen"
+    widget_3:
+      name: "SLA Compliance Monitor"
+      items:
+        - "First touch SLA %"
+        - "Follow-up SLA %"
+      click: "SLA breach list"
+    widget_4:
+      name: "Visits Control Panel"
+      items:
+        - "Visits scheduled today"
+        - "Visits not confirmed (red)"
+        - "Post-visit follow-up pending (red)"
+    widget_5:
+      name: "Pending Approvals"
+      items:
+        - "KB approval pending"
+        - "Social post approval pending"
+        - "Discount/offer approval pending"
+    widget_6:
+      name: "Support Tickets SLA"
+      items:
+        - "Tickets due today"
+        - "SLA breaches (red)"
+      click: "ticket list"
+    action_strip:
+      - "Assign Leads"
+      - "Approve Queue"
+      - "Overdue Review"
+      - "Visit Review"
+      - "Daily Closure"
+
+  crm_executive_dashboard:
+    widget_1:
+      name: "My Tasks Today (Core)"
+      items:
+        - "Calls due today"
+        - "Follow-ups due today"
+        - "Overdue tasks (red)"
+    widget_2:
+      name: "New Leads Assigned to Me"
+      items:
+        - "New leads count"
+        - "'Not touched yet' count (red)"
+      click: "first touch list"
+    widget_3:
+      name: "Lead Movement (My Pipeline)"
+      items:
+        - "Inquiry → Interest → Deep Interest (my counts)"
+      click: "leads by stage"
+    widget_4:
+      name: "Visit Scheduler"
+      items:
+        - "Visits to schedule"
+        - "Visits awaiting confirmation"
+      click: "schedule/confirm list"
+    widget_5:
+      name: "Customer Replies (WA/Nurture replies)"
+      items:
+        - "Leads replied today"
+      click: "reply inbox"
+    widget_6:
+      name: "Support Routing Shortcuts"
+      items:
+        - "'Need ticket' leads (loan/docs/payment)"
+      click: "create ticket screen"
+    action_strip:
+      - "Call Now"
+      - "Send WA Template"
+      - "Book Visit"
+      - "Create Ticket"
+      - "Update Next Action"
+
+  sales_partner_bdm_dashboard:
+    widget_1:
+      name: "Today Site Visits"
+      items:
+        - "Visits scheduled today"
+        - "Confirmed vs not confirmed"
+    widget_2:
+      name: "Deep Interest Leads Assigned"
+      items:
+        - "Leads waiting detailed visit/negotiation"
+    widget_3:
+      name: "Hold Expiry Risk (Critical)"
+      items:
+        - "Holds expiring in 24 hrs / 6 hrs"
+      click: "urgent follow-up"
+    widget_4:
+      name: "Booking Discussions Pending"
+      items:
+        - "Leads near closing"
+      click: "booking pipeline"
+    widget_5:
+      name: "Negotiation Approvals Pending"
+      items:
+        - "Requests awaiting manager approval"
+      click: "approval status"
+    widget_6:
+      name: "Site Visit Form Pending (PDF)"
+      items:
+        - "Completed visits but form not submitted (red)"
+    action_strip:
+      - "Start Visit Form"
+      - "Upload PDF"
+      - "Request Approval"
+      - "Call Lead"
+      - "Booking Push"
+
+  support_admin_dashboard:
+    widget_1:
+      name: "New Tickets Today"
+      items:
+        - "Loan / Docs / Payment count"
+    widget_2:
+      name: "SLA Breach Risk"
+      items:
+        - "Tickets nearing due time"
+        - "Overdue tickets (red)"
+    widget_3:
+      name: "Docs Pending from Customer"
+      items:
+        - "Waiting customer documents list"
+    widget_4:
+      name: "Tickets Waiting Internal Input"
+      items:
+        - "Need sales/legal input list"
+    widget_5:
+      name: "Closed Tickets Today"
+      items:
+        - "count + quick review"
+    widget_6:
+      name: "Reopen / Complaints"
+      items:
+        - "reopened tickets (red)"
+    action_strip:
+      - "Open Tickets"
+      - "Send Doc Checklist"
+      - "Call Customer"
+      - "Close Ticket"
+      - "Escalate"
+
+  business_owner_explanation: >
+    Owner sees money + risks. Manager sees discipline + approvals.
+    CRM sees tasks + lead movement. BDM sees visits + booking push.
+    Support sees tickets + SLA.
+
+  developer_build_checklist:
+    Build-1: "Role-based dashboard renderer"
+    Build-2: "Each widget -> filtered list view"
+    Build-3: "Action strip (quick actions)"
+    Build-4: "SLA & overdue counters"
+    Build-5: "WhatsApp reply inbox view (for CRM)"
+    Build-6: "Hold expiry widget (for BDM)"
+    Build-7: "Approval queue widget (for Manager/Owner)"
+
+
+# ============================================================
+section_6_reports_and_insights:
+  name: "Reports & Insights"
+
+  purpose:
+    - "Owner/Manager can review business without calling everyone"
+    - "Find leakage points in Profit Path"
+    - "Measure people performance fairly"
+    - "Improve system every month (continuous optimization)"
+
+  reporting_rules:
+    RR-1: "Reports are role-based (owner sees all, CRM sees self)"
+    RR-2:
+      every_report_answers:
+        1: "What happened?"
+        2: "Why happened?"
+        3: "What action to take now?"
+    RR-3:
+      default_time_filters:
+        - Today
+        - This Week
+        - This Month
+        - Custom
+    RR-4:
+      export_formats:
+        - PDF
+        - Excel
+    RR-5: "Every report should have 'Drill-down list' (click to view records)"
+
+  report_categories:
+    R-1: "People Performance Reports"
+    R-2: "Process & SLA Compliance Reports"
+    R-3: "Lead Source & Campaign Reports"
+    R-4: "Pipeline & Conversion Reports (Profit Path)"
+    R-5: "Visit & Booking Reports"
+    R-6: "Support Ticket Reports"
+    R-7: "AI Insights Reports (Daily/Weekly patterns)"
+    R-8: "Project Health Reports (Project-wise scorecard)"
+    R-9: "Partner Performance Reports (Sales partner/broker)"
+    R-10: "Database Movement Reports (Entry→Exit paths)"
+
+  r1_people_performance:
+    purpose: "Who is working, who is not, where coaching is needed"
+    reports:
+      PPR-1:
+        name: "Role-wise KPI scorecard (each user)"
+        details: "5 quantitative + 5 qualitative, daily/weekly/monthly score"
+      PPR-2:
+        name: "Activity report"
+        details: "Leads touched, Calls done, Follow-ups done, Visits booked"
+      PPR-3:
+        name: "Overdue task report (discipline report)"
+        details: "overdue count by user, repeated misses list"
+      PPR-4:
+        name: "Productivity time-window report (optional)"
+        details: "peak work hours, idle patterns"
+
+  r2_process_sla_compliance:
+    purpose: "System discipline check (CSS enforcement)"
+    sla_reports:
+      SLA-1: "First touch SLA %"
+      SLA-2: "Follow-up SLA %"
+      SLA-3: "Visit confirmation SLA %"
+      SLA-4: "Post-visit follow-up SLA %"
+      SLA-5: "Ticket SLA %"
+    compliance_reports:
+      Compliance-1:
+        name: "Stage rule violation report"
+        details: "hot marked without L3, missing mandatory fields, wrong handoffs"
+      Compliance-2:
+        name: "Approval delays report"
+        details: "KB approval delay time, Social approval delay time, Discount approval delay time"
+
+  r3_lead_source_campaign:
+    purpose: "Which source gives quality leads + conversions"
+    reports:
+      LS-1:
+        name: "Leads by source (8 sources)"
+        details: "count + % share"
+      LS-2:
+        name: "Source quality report"
+        details: "% of junk leads per source, % of deep interest per source"
+      LS-3:
+        name: "Campaign performance (if tracking enabled)"
+        details: "campaign_id leads, cost per lead, visit rate per campaign, booking rate per campaign"
+      LS-4:
+        name: "WhatsApp marketing performance"
+        details: "sends, delivered, replies, booked visits from WA"
+
+  r4_pipeline_conversion:
+    purpose: "Where money is leaking"
+    reports:
+      PC-1:
+        name: "Stage funnel report"
+        flow: "Inquiry → Interest → Deep Interest → Qualified → Visit → Hold → Token → Booking"
+      PC-2:
+        name: "Conversion rate report"
+        details: "Interest→Deep Interest %, Deep Interest→Visit %, Visit→Booking %"
+      PC-3:
+        name: "Pipeline value report (₹)"
+        details: "potential value by stage, expected revenue estimate"
+      PC-4:
+        name: "Drop-off reasons report"
+        reasons:
+          - price issue
+          - location mismatch
+          - competitor
+          - documentation/loan
+          - not serious
+
+  r5_visit_booking:
+    purpose: "Site visit is the biggest conversion lever in real estate"
+    reports:
+      VB-1: "Visits scheduled vs completed"
+      VB-2: "Visit cancellation/no-show reasons"
+      VB-3: "Post-visit follow-up pending list"
+      VB-4: "Visit-to-booking leaderboard (by CRM/BDM)"
+      VB-5: "Hold expiry report"
+      VB-6: "Token collection report (₹)"
+
+  r6_support_ticket:
+    purpose: "Loan/docs/payment delays can kill booking"
+    reports:
+      ST-1: "Tickets by type (loan/docs/payment)"
+      ST-2: "SLA breaches by type"
+      ST-3: "Avg resolution time"
+      ST-4: "Reopen rate"
+      ST-5: "Customer complaint tickets"
+
+  r7_ai_insights:
+    purpose: "Not only daily alerts, but weekly pattern detection"
+    reports:
+      AI-1: "Daily Top 5 insights history (log)"
+      AI-2: "Repeat issues report (same leak repeating)"
+      AI-3:
+        name: "Risk hotspots"
+        details: "which stage leaks most, which person has repeated SLA breaches"
+      AI-4:
+        name: "Opportunity hotspots"
+        details: "best nurture reply segments, best campaign sources"
+
+  r8_project_health:
+    purpose: "Multi-project owners need per-project clarity"
+    scorecard_items:
+      - Lead volume
+      - "Lead quality (deep interest %)"
+      - Visits count
+      - "Conversion %"
+      - "Booking revenue (₹)"
+      - "Content readiness (KB/Assets completeness)"
+      - "Social activity (posts scheduled)"
+      - SLA discipline score
+
+  r9_partner_performance:
+    purpose: "Partner ecosystem must be measurable"
+    reports:
+      - Leads brought by partner
+      - Visit conversions
+      - Booking conversions
+      - Drop reasons
+      - "Commission tracking (optional later)"
+
+  r10_database_movement:
+    purpose: "Ensure clean database and reactivation"
+    reports:
+      - Leads moved to Nurture DB
+      - Leads moved to Lost DB
+      - Leads moved to Junk DB
+      - Dormant DB count and duration
+      - Reactivation success rate
+      - "Client DB additions (won)"
+
+  business_owner_explanation: >
+    Dashboard shows today's work.
+    Reports show where money is coming and where it is leaking.
+    This is how owner controls without micromanaging.
+
+  developer_build_checklist:
+    Build-1: "Report builder framework (filters, drill-down)"
+    Build-2: "Role-based access for reports"
+    Build-3: "Export PDF/Excel"
+    Build-4: "Funnel + conversion engine"
+    Build-5: "SLA compliance report engine"
+    Build-6: "Partner reports module"
+    Build-7: "Project health scorecard"
+    Build-8: "AI insight history + pattern reports"
+    Build-9: "Database movement analytics"
+
+
+# ============================================================
+section_7_database_management:
+  name: "Database Management (The Memory + Control + Future Revenue Engine)"
+
+  purpose:
+    - "Keep CRM clean, usable, and scalable"
+    - "Ensure no lead is lost forever"
+    - "Separate active revenue vs future revenue vs dead data"
+    - "Enable reactivation, referral, and remarketing"
+    - "Give owner clarity on 'real asset size'"
+
+  golden_rule: "No lead stays forever in active pipeline. Every lead MUST belong to ONE clear database at any time."
+
+  master_architecture:
+    DB-1: "Active Leads DB"
+    DB-2: "Nurture DB"
+    DB-3: "Cold DB"
+    DB-4: "Dormant DB"
+    DB-5: "Lost DB"
+    DB-6: "Junk DB"
+    DB-7: "Client (Won) DB"
+    DB-8: "Referral DB"
+    DB-9: "Support DB (tickets linked)"
+    DB-10: "Exit / Archived DB"
+
+  db_1_active_leads:
+    who_comes_here:
+      - Inquiry
+      - Interest
+      - Deep Interest
+      - Qualified
+      - Visit
+      - Booking in progress
+    rules:
+      - "SLA rules strictly applied"
+      - "Tasks mandatory"
+      - "AI monitoring ON"
+      - "WhatsApp bot fully active"
+    exit_conditions:
+      - "Moves to Client DB (Won)"
+      - "Moves to Nurture DB (Not now)"
+      - "Moves to Lost DB (Explicit no)"
+      - "Moves to Junk DB (Invalid)"
+
+  db_2_nurture:
+    who_comes_here:
+      - Just browsing
+      - Budget mismatch
+      - "Timeline 6+ months"
+      - Interested but not ready
+    characteristics:
+      - "NOT dead"
+      - "NOT active pipeline"
+      - "Eligible for WhatsApp nurture"
+      - "Eligible for email/social remarketing"
+    automations:
+      - Festival wishes
+      - New project updates
+      - "Scarcity alerts (relevant only)"
+      - "Educational content (loan/docs)"
+    re_entry_rules:
+      - "Any positive CTA → moves back to Active DB (Interest)"
+      - "AI flags repeated engagement → notify CRM"
+
+  db_3_cold:
+    who_comes_here:
+      - Not reachable
+      - No response after defined cycles
+      - Old imported databases
+    characteristics:
+      - Low priority
+      - No aggressive follow-ups
+      - Long-gap touchpoints only
+    automations:
+      - Quarterly soft touch
+      - "Reactivation campaigns (controlled)"
+    re_entry: "If responds → Active DB (Inquiry/Interest)"
+
+  db_4_dormant:
+    who_comes_here:
+      - Previously active
+      - "No activity for X days (30/60/90 configurable)"
+    difference_from_cold: "Dormant = once serious. Cold = never engaged properly."
+    automations:
+      - Dormant reactivation flow
+      - "'We have an update' campaigns"
+    ai_role: "Identify best time & message for revival"
+
+  db_5_lost:
+    who_comes_here:
+      - "Explicit 'No'"
+      - Bought elsewhere
+      - Rejected due to price/location
+    rules:
+      - No sales pressure
+      - Respectful communication only
+      - "Max 2-3 reactivation cycles per year"
+    re_entry: "Only if customer explicitly shows interest again"
+    important: "Lost ≠ Junk. Lost = potential future referral or comeback"
+
+  db_6_junk:
+    who_comes_here:
+      - Fake numbers
+      - Wrong inquiries
+      - Test leads
+      - Spam
+      - Duplicate without intent
+    rules:
+      - No automations
+      - No reports pollution
+      - Excluded from all KPIs
+    only_action: "Data hygiene. Duplicate management."
+
+  db_7_client_won:
+    who_comes_here:
+      - Token paid
+      - Booking completed
+      - Sale closed
+    importance: "This is the MOST valuable DB."
+    uses:
+      - Referral automation
+      - "Upsell / cross-sell (future)"
+      - Brand ambassadors
+      - Testimonials
+      - "Repeat purchases (investors)"
+    automations:
+      - Thank you flow
+      - Referral link generation
+      - Reward tracking
+      - Festival greetings
+      - "New launch previews (VIP)"
+
+  db_8_referral:
+    structure:
+      - "Referrer (Client)"
+      - Referred lead
+      - "Status (active/won/lost)"
+      - Reward status
+    rules:
+      - "Referral lead follows same Active DB rules"
+      - "Referrer always tagged"
+      - "Reward triggered only on 'Won'"
+    ai_role:
+      - Identify top referrers
+      - Suggest referral nudges
+
+  db_9_support:
+    purpose: "Sales should not mix with support chaos"
+    contains:
+      - Loan tickets
+      - Documentation tickets
+      - Payment tickets
+      - Post-sale support
+    rules:
+      - Linked to lead/client
+      - SLA tracked separately
+      - "Closed tickets archived, not deleted"
+
+  db_10_exit_archived:
+    who_comes_here:
+      - "Very old data (years)"
+      - Compliance-based archival
+      - Business decision exits
+    rules:
+      - Read-only
+      - Not part of reports
+      - "Can be restored manually (admin only)"
+
+  database_movement_rules:
+    importance: "Movement is ALWAYS rule-based, not manual mood-based."
+    examples:
+      - "Interest + No response 30 days → Dormant"
+      - "Dormant + Responds → Active"
+      - "Explicit No → Lost"
+      - "Invalid → Junk"
+      - "Booking → Client"
+    ai_watches:
+      - Wrong DB usage
+      - Leads stuck without movement
+
+  business_owner_view:
+    active_db: "Today's money"
+    nurture_dormant: "Tomorrow's money"
+    client_db: "Lifetime money"
+    junk: "Ignore"
+    reports: "Show DB health"
+
+  developer_build_checklist:
+    Build-1: "DB tagging engine"
+    Build-2: "Auto movement rules"
+    Build-3: "Re-entry triggers"
+    Build-4: "Duplicate detection"
+    Build-5: "Archive logic"
+    Build-6: "DB-based automation eligibility"
+    Build-7: "AI DB health monitor"
+    Build-8: "Role-based DB access"
+    Build-9: "DB movement audit log"
+
+
+# ============================================================
+section_8_social_media_management:
+  name: "Social Media Management (Brand Visibility + Lead Nurture + Authority Engine)"
+  description: "The 'silent sales machine' — without daily calling"
+
+  purpose:
+    - "Build trust before sales call"
+    - "Keep brand & projects always visible"
+    - "Support WhatsApp + CRM conversions"
+    - "Reduce dependency on sales calls"
+    - "Give partners & brokers ready-made content"
+
+  golden_rule: "Social media = planned, scheduled, measurable system. NOT random posting."
+
+  platforms:
+    P1: "Facebook Page"
+    P2: "Instagram Page"
+    P3: "LinkedIn Page"
+    P4: "YouTube (Shorts + Long)"
+    P5: "Google My Business (GMB)"
+    optional_future: "Twitter/X"
+    management: "All linked once, managed from CRM, logged for approvals & history"
+
+  account_linking:
+    who_can_link:
+      - "Super Admin (final authority)"
+      - "Admin (with approval)"
+    rules:
+      - "One company → multiple projects"
+      - "Same social accounts can be reused across projects"
+      - "Posting permissions role-based"
+    security:
+      - "OAuth based"
+      - "No password storage inside CRM"
+
+  project_wise_content_structure:
+    each_project_has: "Posters, Videos, Reels, Stories, GMB updates"
+    content_categories:
+      C1: "Project Intro"
+      C2: "Location Advantage"
+      C3: "Features & Amenities"
+      C4: "Price / Offers (controlled)"
+      C5: "Construction / Site Updates"
+      C6: "Testimonials"
+      C7: "Educational (Loan, Docs)"
+      C8: "Festival / Greetings"
+      C9: "Scarcity / Urgency"
+      C10: "Brand Authority"
+
+  content_library:
+    stores:
+      - "Posters (editable)"
+      - Videos
+      - Reels
+      - Captions
+      - Hashtags
+      - CTA links
+      - UTM tags
+    tagged_by:
+      - Project
+      - Platform
+      - Content type
+      - "Funnel stage (Awareness / Interest / Conversion)"
+    reuse_rule: "Same creative can be reused across platforms with format adaptation"
+
+  festival_calendar_automation:
+    built_in_festivals:
+      - Pongal
+      - Diwali
+      - Tamil New Year
+      - Independence Day
+      - Local festival options
+    automation:
+      - Pre-designed festival posters
+      - Auto scheduling
+      - Brand-safe captions
+      - Optional CTA buttons
+    control:
+      - "Can pause anytime"
+      - "Approval required (optional)"
+
+  scheduling_approval_flow:
+    steps:
+      1: "Content Selected / Created"
+      2: "Scheduled (date, time, platform)"
+      3: "Approval (Admin / Super Admin)"
+      4: "Auto-post"
+      5: "Performance tracked"
+    approval_modes:
+      - "Auto-approve (small teams)"
+      - "Manual approve (large teams)"
+    audit_log:
+      - Who scheduled
+      - Who approved
+      - When posted
+
+  partner_broker_social_support:
+    importance: "Very Important Differentiator"
+    use_case: "Broker / Sales Partner wants to market but company controls brand & WhatsApp number"
+    how_it_works:
+      - "Partner selects project"
+      - "Requests social campaign"
+      - "Company schedules posts"
+      - "CTA shows partner name (dynamic)"
+      - "Incoming leads tagged to partner"
+    rules:
+      - "Partner never posts directly"
+      - "Company brand always protected"
+      - "Attribution always tracked"
+
+  whatsapp_social_connect:
+    every_post_cta_links_to:
+      - WhatsApp Bot
+      - Project-specific WA flow
+      - Partner-tagged WA entry
+    tracking:
+      - "Source = Facebook / Insta / LinkedIn / YouTube / GMB"
+      - "Campaign tag auto added"
+      - "Partner tag auto added (if applicable)"
+
+  gmb_module:
+    capabilities:
+      - Project updates
+      - Offer posts
+      - Event posts
+      - Photo uploads
+      - Review reminders
+    impact:
+      - Strong local SEO
+      - "Walk-in + direct calls increase"
+      - Trust factor improves
+
+  performance_tracking:
+    tracked_metrics:
+      - Posts scheduled
+      - Posts published
+      - Platform-wise reach
+      - Clicks to WhatsApp
+      - "Leads generated (via bot)"
+      - "Conversion assisted (not just last click)"
+    principle: "No vanity overload. Only actionable numbers."
+
+  ai_role:
+    monitors:
+      - Posting consistency
+      - Platform neglect
+      - Best performing content types
+      - Best posting time
+    alerts:
+      - "Instagram inactive 7 days"
+      - "Festival post missed"
+      - "High-performing reel – replicate"
+
+  business_owner_view:
+    owner_sees:
+      - Active projects being promoted
+      - Last 7 days posting status
+      - Leads generated via social
+      - "Platform health (Green / Amber / Red)"
+
+  developer_build_checklist:
+    Build-1: "Account linking engine"
+    Build-2: "Content library & tagging"
+    Build-3: "Scheduler + queue"
+    Build-4: "Approval workflow"
+    Build-5: "Partner attribution logic"
+    Build-6: "WhatsApp CTA integration"
+    Build-7: "GMB API integration"
+    Build-8: "Analytics dashboard"
+    Build-9: "AI signal hooks"
+
+  why_this_matters: >
+    CRM without social = reactive sales.
+    CRM with social = proactive demand creation.
+    This makes SellBot a: Marketing tool, Sales tool, Brand tool, Partner enablement tool.
+
+
+# ============================================================
+section_9_ai_insights_and_alerts:
+  name: "AI Insights & Alerts (The Brain of the CRM – 24x7 Silent Business Coach)"
+
+  purpose:
+    - "Monitor people, process, leads, and money"
+    - "Catch issues BEFORE they become losses"
+    - "Reduce owner dependency on manual reviews"
+    - "Enforce discipline without shouting"
+    - "Give daily clarity in 5 minutes"
+
+  golden_rule: "AI does NOT take decisions. AI highlights reality, risks, and opportunities."
+
+  core_watch_areas:
+    A1: "Lead Flow Health"
+    A2: "Follow-up Discipline"
+    A3: "Conversion Leakage"
+    A4: "People Performance"
+    A5: "SLA & Delays"
+    A6: "WhatsApp Bot Effectiveness"
+    A7: "Social Media Activity"
+    A8: "Database Hygiene"
+    A9: "Revenue Momentum"
+    A10: "Risk Signals"
+
+  daily_monitoring_cycle:
+    frequency: "Every Day (24x7 background)"
+    process:
+      - Scan CRM data
+      - Compare against benchmarks
+      - Detect anomalies
+      - Generate insights
+      - "Push alerts (not reports)"
+    note: "AI does NOT wait for review meetings."
+
+  top_5_daily_insights:
+    delivery: "Super Admin WhatsApp (configurable time)"
+    example:
+      1: "12 hot leads pending follow-up > 24 hrs (Risk)"
+      2: "CRM-2 conversion improved by +18% (Good)"
+      3: "Project X visits high, booking low (Investigate)"
+      4: "Instagram inactive for 5 days (Missed demand)"
+      5: "3 strong nurture leads reactivated yesterday"
+    rules:
+      - "Max 5 points only"
+      - "Clear action-oriented language"
+      - "No jargon"
+
+  alert_types:
+    critical_red:
+      - "Hot lead untouched > SLA"
+      - "Booking discussion delayed"
+      - "Support ticket SLA breached"
+      - "WhatsApp bot failure"
+      - "Payment follow-up missed"
+    warning_amber:
+      - "Low follow-up consistency"
+      - "Drop in visit-to-booking ratio"
+      - "Social inactivity"
+      - "CRM task backlog"
+    positive_green:
+      - "Conversion improvement"
+      - "High-performing CRM"
+      - "Successful reactivation"
+      - "Referral success"
+
+  people_performance_ai:
+    tracks_per_role:
+      - Tasks assigned vs completed
+      - Follow-up delay patterns
+      - Conversion contribution
+      - Workload imbalance
+    flags:
+      - "CRM-A overloaded"
+      - "CRM-B low follow-up discipline"
+      - "Sales Partner inactive 7 days"
+    important: "AI reports to Manager / Admin. NOT directly to employee (to avoid fear culture)."
+
+  process_health_ai:
+    checks:
+      - Leads stuck in stages
+      - Skipped stages
+      - Wrong database usage
+      - Manual overrides abuse
+    examples:
+      - "Leads jumping Inquiry → Booking (Red flag)"
+      - "Too many leads in Active DB > threshold"
+      - "Junk leads polluting reports"
+
+  whatsapp_bot_performance_ai:
+    monitors:
+      - Bot reply rate
+      - Drop-off question
+      - CTA click rates
+      - Visit booking via bot
+      - Bot vs human conversion assist
+    suggestions:
+      - "Q2 budget causing drop – review options"
+      - "Visit CTA performing best at night"
+
+  social_media_ai:
+    checks:
+      - Posting frequency
+      - Platform gaps
+      - Content fatigue
+      - Campaign response
+    alerts:
+      - "Festival post missed"
+      - "Reel performing 3x – replicate"
+      - "LinkedIn idle – missed investor leads"
+
+  database_health_ai:
+    monitors:
+      - Active DB size vs capacity
+      - Dormant build-up
+      - "Junk % increase"
+      - Reactivation success rate
+    signals:
+      - "Too many leads stuck in Active – clean required"
+      - "Dormant DB revival opportunity detected"
+
+  revenue_conversion_ai:
+    highlights:
+      - Funnel drop points
+      - "Visit → Booking leakage"
+      - Project-wise ROI signals
+      - Partner performance impact
+    example: "Project A leads high but booking low – pricing objection trend detected"
+
+  ai_limitations:
+    does_not_do:
+      - "No auto-closing"
+      - "No auto-rejection"
+      - "No auto-firing"
+      - "No customer-facing decisions"
+    ai_is:
+      - Watchman
+      - Analyst
+      - Advisor
+      - Alarm system
+
+  business_owner_benefit:
+    without_ai:
+      - Late reaction
+      - Manual reviews
+      - Emotional decisions
+    with_ai:
+      - Early warning
+      - Calm control
+      - Fact-based decisions
+      - Less dependency on meetings
+
+  developer_build_checklist:
+    Build-1: "Data monitoring engine"
+    Build-2: "Rule-based anomaly detection"
+    Build-3: "Insight prioritization logic"
+    Build-4: "WhatsApp alert integration"
+    Build-5: "Role-based alert routing"
+    Build-6: "Threshold configuration"
+    Build-7: "Insight history log"
+    Build-8: "Explainability layer (why alert triggered)"
+
+  positioning: "An experienced business manager watching your CRM 24x7."
+
+
+# ============================================================
+section_10_whatsapp_automation_chatbot:
+  name: "WhatsApp Automation & Chatbot System"
+  description: "The Front Door + Sales Assistant + Support Desk + Marketing Engine. This is where customers EXPERIENCE SellBot."
+
+  purpose:
+    whatsapp_is:
+      - First touchpoint
+      - Pre-sales qualifier
+      - Knowledge base assistant
+      - Site visit coordinator
+      - Support desk
+      - "Nurture + referral engine"
+
+  golden_rule: "WhatsApp should not confuse CRM. WhatsApp should reduce human load & increase conversion quality."
+
+  core_architecture:
+    W1: "Tracking Bot (Entry Layer)"
+    W2: "Conversation Bot (Qualification)"
+    W3: "Knowledge Base Bot (Project Intelligence)"
+    W4: "Sales Routing Engine"
+    W5: "Support Ticket Bot"
+    W6: "Nurture & Reactivation Bot"
+    W7: "Referral Bot"
+    W8: "WhatsApp Marketing Engine"
+    W9: "SLA + Reminder Engine"
+    W10: "AI Monitoring Hooks"
+    note: "All run on ONE business number (with internal attribution logic)"
+
+  entry_sources:
+    auto:
+      - "Facebook / Instagram / Google Ads"
+      - "Website / Landing pages"
+      - "Real estate portals (99acres, Magicbricks)"
+      - "Social media CTA links"
+      - "QR codes (offline events)"
+    manual_crm_trigger:
+      - Walk-in
+      - Office visit
+      - Direct call
+      - Referral
+      - "Bulk import (partners, cold DB)"
+    tracking_bot_injects:
+      - Source
+      - Campaign
+      - "Partner tag (if any)"
+      - "Project tag (if known)"
+
+  universal_start_flow:
+    type: mandatory
+    bot_message: "Hi. Thanks for contacting {Company Name}. I'm SellBot Assistant — I'll help you quickly."
+    Q1: "Are you a New Customer or Existing Customer?"
+    options:
+      - New
+      - Existing
+    saved:
+      - customer_type
+      - entry_time
+      - source
+
+  new_customer_flow:
+    max_questions: 3
+    Q1:
+      question: "Requirement Type"
+      options:
+        - Plot
+        - Villa
+        - Apartment
+        - Commercial
+        - Ready to Move
+        - Other
+    Q2:
+      question: "Budget Range"
+      options:
+        - "<30L"
+        - "30-50L"
+        - "50-75L"
+        - "75L-1Cr"
+        - "1Cr+"
+        - "Not Sure"
+    Q3:
+      question: "Timeline"
+      options:
+        - "0-15d"
+        - "15-30d"
+        - "1-3m"
+        - "3-6m"
+        - "6+m"
+    note: "Intent NOT decided by bot. Only intent_stage = Inquiry / Interest / Deep Interest"
+
+  project_availability_presentation:
+    trigger: "After Q3 OR when customer asks 'details'"
+    bot_message: "Based on your interest, here are available projects:"
+    project_card_format:
+      - Project Name
+      - Location
+      - "Starting Price / Key highlight"
+    buttons:
+      - "View Project A"
+      - "View Project B"
+      - "Talk to Team"
+    purpose:
+      - "Help customer choose"
+      - "Reduce confusion"
+      - "Improve site visit quality"
+
+  knowledge_base_bot:
+    importance: "UNIQUE DIFFERENTIATOR"
+    how_kb_is_built:
+      1: "Client fills Communication Template"
+      2: "Automation generates Mother Project Document (FAQs, Features, Advantages, Objection handling, Sales copy)"
+      3: "Admin / Super Admin approves"
+      4: "Stored in Knowledge Base DB"
+    bot_capability:
+      - "Answers ANY project-related question"
+      - "Uses approved content only"
+      - "No hallucination"
+    examples:
+      - "Customer: 'Is DTCP approved?' → Bot: Answers from KB"
+      - "Customer: 'What is nearby school?' → Bot: Answers from KB"
+    fallback: "If question NOT in KB → Bot replies politely → Creates CRM task: 'KB gap identified'"
+
+  cta_routing_sales:
+    bot_message: "What would you like to do next?"
+    options:
+      get_price_details: "Sales task (medium priority)"
+      book_site_visit: "Visit scheduling task (high priority)"
+      speak_to_sales: "Call task"
+
+  existing_customer_flow:
+    bot_message: "Welcome back. How can we help?"
+    buttons:
+      - Site Visit
+      - "Price / Booking"
+      - Loan Help
+      - Documentation
+      - Payment Help
+    routing:
+      sales_items: "Sales queue"
+      loan_docs_payment: "Support ticket system"
+    support_tickets:
+      - SLA applied
+      - Status updates via WhatsApp
+      - Closure confirmation sent
+
+  site_visit_automation:
+    visit_confirmation:
+      - Date
+      - Time
+      - "Location (map)"
+    buttons:
+      - Confirm
+      - Reschedule
+      - Cancel
+    post_visit:
+      question: "Your interest level?"
+      options:
+        - Just Browsing
+        - Interested
+        - Very Interested
+      rule: "Only 'Very Interested' → forces L3 deep assessment inside CRM"
+
+  whatsapp_marketing_engine:
+    who_can_request:
+      - Company
+      - Sales Partner
+      - Broker
+    execution_rule: "Partner does NOT send messages. Company sends ON BEHALF OF partner."
+    features:
+      - Same business number
+      - Partner attribution inside CRM
+      - "Dynamic CTA name (partner name)"
+      - Campaign approval mandatory
+    use_cases:
+      - Project launch
+      - Festival wishes
+      - Inventory alerts
+
+  nurture_reactivation_flows:
+    based_on:
+      - Nurture DB
+      - Dormant DB
+      - Lost DB
+    content_types:
+      - Festival
+      - New availability
+      - Scarcity alerts
+      - "Education (loan/docs)"
+    re_entry: "Any positive click → Interest stage + CRM task"
+
+  referral_automation:
+    trigger: "Client DB"
+    bot_asks: "Know someone looking for property?"
+    action: "Get Referral Link"
+    system:
+      - Generates unique tracked link
+      - "Rewards triggered only on WON"
+
+  failsafe_discipline_rules:
+    - "Max 3-4 questions only"
+    - "Reminder at +6 hrs"
+    - "Stop at +24 hrs"
+    - "STOP keyword → DND"
+    - "Bot never marks Hot/Warm/Cold/Junk"
+
+  ai_whatsapp_connection:
+    ai_monitors:
+      - Bot drop-off
+      - CTA performance
+      - Missed follow-ups
+      - SLA breaches
+    delivery: "AI sends insights to Super Admin WhatsApp"
+
+  summary: >
+    This WhatsApp system: Educates, Qualifies, Guides, Coordinates,
+    Nurtures, Refers, Reports. WITHOUT replacing humans. It makes humans EFFECTIVE.
+
+  final_positioning: "This is not a chatbot. This is a Sales Operating System on WhatsApp."

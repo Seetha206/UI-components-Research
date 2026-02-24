@@ -1,0 +1,432 @@
+local_llm_models_for_generative_ui:
+  description: >
+    All local/open-weight LLM models suitable for Generative UI,
+    organized by tier, with VRAM, context, licensing, tool calling
+    support, and recommended GenUI use cases.
+  last_updated: "2025-02"
+
+  tier_1_routing_classification:
+    description: Fast routing, classification, and intent detection. <300ms latency.
+    models:
+      - id: qwen2.5-3b-instruct
+        name: Qwen2.5-3B-Instruct
+        developer: Alibaba
+        params: 3B
+        vram_q4: "3-4GB"
+        vram_q8: "4-5GB"
+        context_window: 32K
+        quantization: [Q8_0, Q6_K, Q5_K_M, Q4_K_M]
+        format: GGUF
+        license: Apache 2.0
+        tool_calling: true
+        multilingual: true
+        languages: [English, Chinese, Tamil, Hinglish, Asian_languages]
+        production_ready: true
+        ollama_pull: "ollama pull qwen2.5:3b"
+        genui_use_cases:
+          primary:
+            - Intent classification and UI routing
+            - WhatsApp message intent detection
+            - Support ticket category routing
+            - Post-visit sentiment classification
+          fallback:
+            - SLA breach pattern matching
+            - Referral source classification
+        strengths:
+          - Exceptional intent classification accuracy for size
+          - Strong multilingual support
+          - Reliable structured JSON output
+          - Fast CPU inference for high-throughput routing
+        weaknesses:
+          - Limited complex reasoning
+          - Short context for multi-turn conversation
+
+      - id: phi-4-mini
+        name: Phi-4-mini
+        developer: Microsoft
+        params: 3.8B
+        vram_q4: "3-4GB"
+        context_window: 16K
+        quantization: [Q5_K_M, Q4_K_M]
+        format: GGUF
+        license: MIT
+        tool_calling: false
+        multilingual: moderate
+        production_ready: true
+        ollama_pull: "ollama pull phi4-mini"
+        genui_use_cases:
+          primary:
+            - Form field validation and auto-fill
+            - Next action task suggestion (fallback)
+          fallback:
+            - Intent routing (backup to Qwen2.5-3B)
+            - Support ticket routing
+        strengths:
+          - Outstanding reasoning quality for size class
+          - Strong structured output
+          - Very low hallucination rate
+          - MIT license — maximum commercial flexibility
+        weaknesses:
+          - No tool calling
+          - 16K context limit
+          - Less natural conversational tone
+
+      - id: gemma-3n-e4b
+        name: Gemma-3n-E4B
+        developer: Google
+        params: "~4B effective"
+        vram_q4: "2-3GB"
+        context_window: 32K
+        license: Gemma (permissive commercial)
+        tool_calling: false
+        multilingual: moderate
+        production_ready: true
+        ollama_pull: "ollama pull gemma3n:e4b"
+        genui_use_cases:
+          primary:
+            - Edge and mobile GenUI deployments
+            - Ultra-lightweight classification
+            - Post-visit interest assessment
+          secondary:
+            - Social caption generation (quick drafts)
+        strengths:
+          - Purpose-built for on-device/edge deployment
+          - Extremely memory efficient
+          - Fast inference, low power consumption
+          - Ideal for mobile sales partner apps
+        weaknesses:
+          - Limited reasoning capability
+          - Not for complex conversational GenUI
+
+      - id: tinyllama-1.1b
+        name: TinyLlama-1.1B-Chat
+        developer: Zhang Peiyuan
+        params: 1.1B
+        vram_q8: "1GB"
+        context_window: 2K
+        license: Apache 2.0
+        tool_calling: false
+        production_ready: false
+        ollama_pull: "ollama pull tinyllama"
+        genui_use_cases:
+          fallback_only:
+            - Simple 3-option classification
+            - Load testing
+        note: "Use ONLY as ultra-lightweight fallback. Not for customer-facing UI."
+
+  tier_2_conversational:
+    description: Conversation, RAG, dashboard narration. 300-800ms latency.
+    models:
+      - id: qwen2.5-7b-instruct
+        name: Qwen2.5-7B-Instruct
+        developer: Alibaba
+        params: 7B
+        vram_q4: "6-8GB"
+        vram_q5: "8-10GB"
+        context_window: 128K
+        quantization: [Q5_K_M, Q4_K_M]
+        format: GGUF
+        license: Apache 2.0
+        tool_calling: true
+        multilingual: true
+        languages: [English, Chinese, Tamil, Hinglish]
+        production_ready: true
+        role: primary_workhorse
+        ollama_pull: "ollama pull qwen2.5:7b"
+        vllm_model: "Qwen/Qwen2.5-7B-Instruct"
+        genui_use_cases:
+          primary:
+            - WhatsApp conversation bot (customer-facing)
+            - Knowledge Base Q&A with RAG
+            - Lead intent stage detection
+            - Next action task suggestion
+            - Nurture reactivation message generation
+          secondary:
+            - Pipeline health dashboard narration
+            - Social caption generation
+        deployment:
+          recommended: vLLM with continuous batching
+          workers: 2
+          average_latency: "300-800ms (RTX 4070+)"
+        strengths:
+          - Best-in-class tool calling at 7B
+          - 128K context — excellent for RAG
+          - Outperforms Llama 3.1-8B on tool-use benchmarks
+          - Strong multilingual including Indian languages
+
+      - id: llama-3.1-8b-instruct
+        name: Llama-3.1-8B-Instruct
+        developer: Meta
+        params: 8B
+        vram_q4: "6-8GB"
+        context_window: 128K
+        quantization: [Q5_K_M, Q4_K_M]
+        format: GGUF
+        license: Meta AI (commercial use allowed)
+        tool_calling: true
+        multilingual: moderate
+        production_ready: true
+        ollama_pull: "ollama pull llama3.1:8b"
+        genui_use_cases:
+          primary:
+            - Long-form content generation (Mother Documents, FAQs)
+            - Social caption creation
+            - Sales copy and WhatsApp templates
+          secondary:
+            - Conversation bot (fallback to Qwen2.5-7B)
+            - Pipeline health narration
+        strengths:
+          - Most documented and widely supported open model
+          - Excellent conversational quality and natural tone
+          - 128K context window
+          - Largest ecosystem of fine-tuned variants
+        best_for: "Content-heavy tasks where writing quality matters more than structured output"
+
+      - id: mistral-7b-instruct-v0.3
+        name: Mistral-7B-Instruct-v0.3
+        developer: Mistral AI
+        params: 7B
+        vram_q4: "6GB"
+        vram_q5: "7-8GB"
+        context_window: 32K
+        quantization: [Q5_K_M, Q4_K_M]
+        format: GGUF
+        license: Apache 2.0
+        tool_calling: true
+        multilingual: moderate
+        production_ready: true
+        ollama_pull: "ollama pull mistral:7b"
+        genui_use_cases:
+          primary:
+            - Dashboard narration (pipeline health, SLA alerts)
+            - Database health compliance monitoring
+            - SLA breach pattern detection
+            - Social media performance insights
+            - Referral intelligence reporting
+          fallback:
+            - KB Q&A
+            - Lead intent detection
+        strengths:
+          - Fastest 7B model for pure inference
+          - Clean, concise response style (no verbosity)
+          - Strong rule-based reasoning
+          - Apache 2.0 — fully permissive
+        best_for: Internal dashboard narration and monitoring where speed + conciseness > multilingual
+
+      - id: mistral-nemo-12b
+        name: Mistral-Nemo-12B-Instruct
+        developer: Mistral AI + NVIDIA
+        params: 12B
+        vram_q4: "8-10GB"
+        context_window: 128K
+        quantization: [Q4_K_M]
+        format: GGUF
+        license: Apache 2.0
+        tool_calling: true
+        multilingual: true
+        production_ready: true
+        ollama_pull: "ollama pull mistral-nemo:12b"
+        genui_use_cases:
+          primary:
+            - Knowledge Base Q&A (high accuracy RAG)
+            - Lead intent stage detection (nuanced)
+            - People performance AI narration
+          secondary:
+            - Lead scoring and risk assessment
+        strengths:
+          - Sweet spot between 7B and 32B
+          - 128K context with strong retrieval
+          - NVIDIA-optimized for GPU inference
+          - Strong complex NLP: translation, summarization
+
+      - id: phi-4-14b
+        name: Phi-4 (14B)
+        developer: Microsoft
+        params: 14B
+        vram_q4: "10-12GB"
+        context_window: 16K
+        quantization: [Q4_K_M]
+        format: GGUF
+        license: MIT
+        tool_calling: false
+        multilingual: moderate
+        production_ready: true
+        ollama_pull: "ollama pull phi4:14b"
+        genui_use_cases:
+          primary:
+            - Lead scoring with explainability
+            - L3 form field validation and intelligence
+            - Conversion leakage root cause analysis
+          secondary:
+            - Next action task suggestion (analytical tasks)
+        deployment:
+          mode: on-demand or batch
+          trigger: [form_events, scheduled_analysis]
+        strengths:
+          - Exceptional reasoning quality — outperforms many larger models
+          - Very low hallucination rate
+          - Strong mathematical and logical reasoning
+          - MIT license
+        note: "Not for customer-facing chat — less natural tone. Pair with Qwen for reasoning + conversation split."
+
+  tier_3_insights:
+    description: Complex reasoning, insight generation, long-form content. Batch preferred.
+    models:
+      - id: qwen2.5-32b-instruct
+        name: Qwen2.5-32B-Instruct
+        developer: Alibaba
+        params: 32B
+        vram_q4: "20-24GB"
+        context_window: 128K
+        quantization: [Q4_K_M]
+        format: GGUF
+        license: Apache 2.0
+        tool_calling: true
+        multilingual: true
+        production_ready: true
+        ollama_pull: "ollama pull qwen2.5:32b"
+        vllm_model: "Qwen/Qwen2.5-32B-Instruct"
+        role: premium_tier
+        deployment:
+          mode: scheduled_batch
+          schedule: "1x daily, off-peak hours"
+          dedicated_gpu: RTX 4090 or A6000
+        genui_use_cases:
+          primary:
+            - Daily Top 5 AI Insights (full CRM scan)
+            - Mother Document generation (FAQs, scripts, objection handling)
+            - People performance narrative (diplomatic summaries)
+            - Conversion leakage root cause analysis
+          secondary:
+            - Lead scoring with full explainability
+        strengths:
+          - Near-frontier reasoning quality
+          - 128K context handles full daily CRM state
+          - Best open-source for tool calling at this tier
+          - Excellent multilingual support
+          - Very good data-to-text and insight generation
+
+      - id: deepseek-r1-distill-qwen-32b
+        name: DeepSeek-R1-Distill-Qwen-32B
+        developer: DeepSeek
+        params: 32B
+        vram_q4: "20-24GB"
+        context_window: 64K
+        quantization: [Q4_K_M]
+        format: GGUF
+        license: DeepSeek (commercial use allowed)
+        tool_calling: false
+        chain_of_thought: true
+        production_ready: true
+        ollama_pull: "ollama pull deepseek-r1:32b"
+        deployment:
+          mode: batch
+          schedule: daily or weekly analysis
+          note: Slower due to CoT generation overhead
+        genui_use_cases:
+          primary:
+            - Conversion pipeline leakage (multi-step root cause)
+            - Lead scoring with transparent reasoning
+          secondary:
+            - Weekly pattern detection reports
+        strengths:
+          - Chain-of-Thought reasoning built in
+          - Exceptional at complex logic and anomaly detection
+          - Shows reasoning steps transparently
+          - 90-95% cost savings vs. premium cloud models
+        note: "NOT for real-time or customer-facing. Analytical deep-dives only."
+
+      - id: mistral-small-24b
+        name: Mistral-Small-24B-Instruct
+        developer: Mistral AI
+        params: 24B
+        vram_q4: "16-18GB"
+        context_window: 128K
+        quantization: [Q4_K_M]
+        format: GGUF
+        license: Apache 2.0
+        multimodal: true
+        tool_calling: true
+        production_ready: true
+        ollama_pull: "ollama pull mistral-small:24b"
+        genui_use_cases:
+          primary:
+            - Document generation (alternative to Qwen-32B)
+            - Daily insights (lower VRAM option)
+          secondary:
+            - People performance summaries
+        strengths:
+          - Multimodal support (can process images)
+          - 128K context
+          - Lower VRAM than 32B alternatives
+          - Excellent instruction following
+        note: "Good alternative to Qwen-32B when VRAM limited to ~16GB. Slightly below on complex reasoning."
+
+  embedding_models:
+    description: Used for RAG pipelines — semantic search over KB, documents, lead history
+    models:
+      - id: bge-small-en-v1.5
+        name: bge-small-en-v1.5
+        developer: BAAI
+        language: English
+        dimensions: 384
+        runtime: [sentence-transformers, FastEmbed]
+        best_for: English-only KB semantic search
+        use_case: MOD-A2 Knowledge Base Q&A Bot
+
+      - id: multilingual-e5-large
+        name: multilingual-e5-large
+        developer: Microsoft
+        language: Multilingual (100+ languages)
+        dimensions: 1024
+        runtime: [sentence-transformers, FastEmbed]
+        best_for: English + Tamil + Hinglish multilingual search
+        use_case: MOD-A2 for multilingual markets
+
+  minimum_production_set:
+    description: Minimum 4 models needed for full GenUI coverage
+    total_vram_q4: "~34GB"
+    fits_on: Dual RTX 4090
+    models:
+      - model: Qwen2.5-3B-Instruct
+        role: Classification and Routing Engine
+        handles: [intent_routing, support_triage, action_classification]
+      - model: Qwen2.5-7B-Instruct
+        role: Conversation and RAG Workhorse
+        handles: [customer_chat, KB_QA, lead_intent, task_suggestion]
+      - model: Mistral-7B-Instruct
+        role: Dashboard Narration and Monitoring
+        handles: [pipeline_narration, SLA_alerts, DB_health, social_analytics]
+      - model: Qwen2.5-32B-Instruct
+        role: Insights Generation and Content
+        handles: [daily_insights, document_generation, performance_narratives]
+
+  inference_runtimes:
+    ollama:
+      type: local_LLM_manager
+      api: OpenAI-compatible
+      url: "http://localhost:11434"
+      gpu_support: [NVIDIA_CUDA, Apple_Metal, AMD_ROCm]
+      tool_calling_models: [Mistral, Llama_3.1, Llama_3.2, Qwen2.5]
+      install: "curl -fsSL https://ollama.com/install.sh | sh"
+
+    vllm:
+      type: production_inference_server
+      api: OpenAI-compatible
+      batching: continuous
+      parallelism: tensor_parallel
+      best_for: High-throughput production (20+ concurrent users)
+      install: "pip install vllm"
+      start: "python -m vllm.entrypoints.openai.api_server --model Qwen/Qwen2.5-7B-Instruct"
+
+    localai:
+      type: full_AI_stack
+      api: OpenAI-compatible
+      features: [text, image, audio, LocalAGI, P2P_inference]
+      install: "docker run -p 8080:8080 localai/localai"
+
+    llama_cpp:
+      type: inference_library
+      language: C++
+      bindings: [Python, Node.js, Go, Ruby]
+      best_for: Embedded, edge, CPU-only deployments

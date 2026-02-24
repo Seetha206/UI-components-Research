@@ -1,0 +1,1298 @@
+# ============================================================================================
+# SellBot 2.0 — Local LLM Architecture & Model Recommendations
+# ============================================================================================
+# Generated from: SellBot 2.0 System Architecture (sellbot-2_0.yaml)
+# Purpose: Define Micro-LLM assignments for all AI-driven UI modules
+# Architecture: Multi-model local deployment (no cloud API dependency)
+# Deployment Stack: Ollama / vLLM / llama.cpp backends
+# Last Updated: February 2026
+# ============================================================================================
+
+
+# ============================================================================================
+# PART 1 — AI CAPABILITY ANALYSIS (Extracted from SellBot 2.0 Sections 1–10)
+# ============================================================================================
+
+ai_capability_analysis:
+
+  description: >
+    SellBot 2.0 requires AI across 10 interconnected sections. This analysis extracts
+    every UI module that needs LLM intelligence, classifies the task type, and defines
+    the inference profile (latency, accuracy, context window, throughput) needed.
+
+  ui_modules_requiring_llm:
+
+    # -------------------------------------------------------
+    # MODULE GROUP A — WHATSAPP & CHAT UI (Section 10)
+    # -------------------------------------------------------
+    MOD-A1:
+      name: "WhatsApp Conversation Bot"
+      source_section: "Section 10 — W2 Conversation Bot"
+      task_type: "Conversational UI / Multi-turn dialogue"
+      description: >
+        Handles new and existing customer flows on WhatsApp.
+        Max 3–4 questions. Must classify requirement type, budget, timeline.
+        Must maintain conversational context across turns.
+      inference_profile:
+        latency: "< 800ms (real-time chat)"
+        accuracy: "High (customer-facing)"
+        context_window: "4K–8K tokens"
+        throughput: "Medium (concurrent WhatsApp sessions)"
+        language: "English + Tamil (bilingual preferred)"
+      llm_requirements:
+        - "Fast instruction following"
+        - "Structured output (JSON for CRM injection)"
+        - "Bilingual support (EN + regional Indian languages)"
+        - "Low hallucination rate"
+
+    MOD-A2:
+      name: "Knowledge Base Q&A Bot"
+      source_section: "Section 10 — W3 KB Bot + Section 2 — PS-8 KB"
+      task_type: "RAG-based Q&A for UI display"
+      description: >
+        Answers ANY project-related question using only approved Knowledge Base.
+        Must retrieve from vector store and generate grounded answers.
+        If question not in KB → politely decline + create CRM task.
+        Zero hallucination tolerance (customer-facing, legal implications).
+      inference_profile:
+        latency: "< 1.5s (acceptable for detailed answers)"
+        accuracy: "Very High (grounded only, no fabrication)"
+        context_window: "8K–16K tokens (KB chunks + conversation)"
+        throughput: "Medium"
+        language: "English + Tamil"
+      llm_requirements:
+        - "Strong RAG faithfulness (answers from context only)"
+        - "Refusal capability (graceful 'I don't know')"
+        - "Citation / source tracking"
+        - "Long context for multiple KB chunk synthesis"
+
+    MOD-A3:
+      name: "WhatsApp Intent & CTA Router"
+      source_section: "Section 10 — W4 Sales Routing + Universal Start Flow"
+      task_type: "Intent detection + Classification"
+      description: >
+        Classifies customer messages into intent categories:
+        New/Existing, Requirement Type, Budget, Timeline.
+        Routes to correct CTA: Price Details / Book Visit / Speak to Sales.
+        Also detects support needs: Loan / Docs / Payment.
+      inference_profile:
+        latency: "< 300ms (must be instant)"
+        accuracy: "Very High (wrong routing = lost lead)"
+        context_window: "2K–4K tokens"
+        throughput: "High (every message needs classification)"
+        language: "English + Tamil + Hinglish"
+      llm_requirements:
+        - "Ultra-fast classification"
+        - "Structured JSON output"
+        - "Few-shot / zero-shot intent detection"
+        - "Support for code-mixed language input"
+
+    MOD-A4:
+      name: "Post-Visit Interest Assessment"
+      source_section: "Section 10 — Site Visit Automation"
+      task_type: "Sentiment classification from short responses"
+      description: >
+        After site visit, bot asks interest level.
+        Must classify: Just Browsing / Interested / Very Interested.
+        'Very Interested' triggers L3 deep assessment in CRM.
+      inference_profile:
+        latency: "< 200ms"
+        accuracy: "High"
+        context_window: "1K–2K tokens"
+        throughput: "Low (post-visit only)"
+      llm_requirements:
+        - "Simple classification"
+        - "Robust to informal language"
+
+    # -------------------------------------------------------
+    # MODULE GROUP B — LEAD INTELLIGENCE UI (Sections 3, 5)
+    # -------------------------------------------------------
+    MOD-B1:
+      name: "Lead Intent Stage Detector"
+      source_section: "Section 3 — Profit Path, Intent Stages I1/I2/I3"
+      task_type: "Multi-signal intent classification"
+      description: >
+        Analyzes conversation history, CRM notes, WhatsApp interactions
+        to classify: Inquiry / Interest / Deep Interest.
+        Feeds dashboard widgets and pipeline reports.
+        AI also watches for intent stagnation.
+      inference_profile:
+        latency: "< 2s (background processing acceptable)"
+        accuracy: "Very High (drives pipeline accuracy)"
+        context_window: "8K–16K tokens (full lead history)"
+        throughput: "Medium (batch + real-time)"
+      llm_requirements:
+        - "Multi-turn conversation analysis"
+        - "Reasoning over structured + unstructured data"
+        - "Temporal pattern detection (stagnation)"
+        - "Confidence scoring"
+
+    MOD-B2:
+      name: "Lead Qualification Gate (L3 Form Intelligence)"
+      source_section: "Section 3 — L3 Deep Interest Form"
+      task_type: "Form validation + Auto-fill suggestion"
+      description: >
+        Assists CRM executive in completing L3 Deep Interest Form.
+        Suggests pre-fills from conversation history.
+        Validates completeness before allowing Hot/Warm/Cold/Junk tags.
+        Prevents fake pipeline inflation.
+      inference_profile:
+        latency: "< 2s"
+        accuracy: "High"
+        context_window: "8K tokens"
+        throughput: "Low (per-lead action)"
+      llm_requirements:
+        - "Information extraction from conversations"
+        - "Form field suggestion / auto-complete"
+        - "Validation reasoning"
+
+    MOD-B3:
+      name: "Lead Scoring & Risk Detector"
+      source_section: "Section 9 — AI Insights A1, A3, A10"
+      task_type: "Scoring + anomaly detection"
+      description: >
+        Scores leads based on engagement signals.
+        Detects risks: hot lead neglect, hold expiry, visit drop-off.
+        Flags leads jumping stages (Inquiry → Booking = red flag).
+      inference_profile:
+        latency: "< 5s (batch acceptable)"
+        accuracy: "Very High"
+        context_window: "16K tokens (full lead + event history)"
+        throughput: "High (scans all active leads)"
+      llm_requirements:
+        - "Structured data reasoning"
+        - "Anomaly detection in sequences"
+        - "Explainable scoring"
+
+    # -------------------------------------------------------
+    # MODULE GROUP C — TASK & WORKFLOW UI (Sections 1, 4, 5)
+    # -------------------------------------------------------
+    MOD-C1:
+      name: "Next Action Task Suggester"
+      source_section: "Section 1 — CSS-3 Task System + Section 4 — CRM Executive SOP"
+      task_type: "Context-aware task recommendation"
+      description: >
+        Every lead must have 'Next Action' always.
+        AI suggests next task based on: current stage, last interaction,
+        SLA timers, visit status, qualification status.
+        Powers the 'My Tasks Today' dashboard widget.
+      inference_profile:
+        latency: "< 1s (drives dashboard)"
+        accuracy: "High (wrong suggestion = wasted effort)"
+        context_window: "4K–8K tokens"
+        throughput: "High (per-lead, per-user)"
+      llm_requirements:
+        - "Rule-aware reasoning (SLA timers, stage locks)"
+        - "Structured output (task type, priority, deadline)"
+        - "Business process understanding"
+
+    MOD-C2:
+      name: "SLA Breach Predictor"
+      source_section: "Section 1 — CSS-3 SLA Timers + Escalations"
+      task_type: "Time-series prediction + alerting"
+      description: >
+        Predicts which leads will breach SLA before it happens.
+        Powers the 'SLA Compliance Monitor' widget in Manager dashboard.
+        Triggers proactive escalation alerts.
+      inference_profile:
+        latency: "< 5s (batch prediction)"
+        accuracy: "High"
+        context_window: "4K tokens"
+        throughput: "High (all active leads)"
+      llm_requirements:
+        - "Temporal reasoning"
+        - "Pattern matching from event logs"
+        - "Priority classification"
+
+    MOD-C3:
+      name: "Support Ticket Router & Classifier"
+      source_section: "Section 4 — Support Admin + Section 10 — W5 Support Ticket Bot"
+      task_type: "Ticket classification + routing"
+      description: >
+        Classifies incoming support requests into: Loan / Documentation / Payment.
+        Routes to correct support admin.
+        Powers support dashboard widgets.
+      inference_profile:
+        latency: "< 500ms"
+        accuracy: "Very High (wrong routing = SLA breach)"
+        context_window: "2K–4K tokens"
+        throughput: "Medium"
+      llm_requirements:
+        - "Multi-class classification"
+        - "Structured output"
+        - "Domain-specific vocabulary understanding"
+
+    # -------------------------------------------------------
+    # MODULE GROUP D — AI INSIGHTS & DASHBOARD WIDGETS (Section 9, 5)
+    # -------------------------------------------------------
+    MOD-D1:
+      name: "Daily Top 5 Insights Generator"
+      source_section: "Section 9 — Top 5 Daily Insights → Super Admin WhatsApp"
+      task_type: "Data summarization + insight generation"
+      description: >
+        Scans entire CRM daily: leads, tasks, SLA, visits, bookings, social, bot.
+        Generates exactly 5 prioritized insights in plain language.
+        Delivered via WhatsApp to Super Admin every morning.
+        Must be action-oriented, no jargon.
+      inference_profile:
+        latency: "< 30s (scheduled batch job)"
+        accuracy: "Very High (owner makes decisions on this)"
+        context_window: "32K–64K tokens (full daily CRM state)"
+        throughput: "Low (1x daily per company)"
+      llm_requirements:
+        - "Long context reasoning"
+        - "Data-to-text generation"
+        - "Prioritization logic"
+        - "Business language (non-technical)"
+        - "Structured output (numbered insights)"
+
+    MOD-D2:
+      name: "Pipeline Health Narrator"
+      source_section: "Section 5 — Super Admin Widget 2 + Section 6 — R-4 Pipeline Reports"
+      task_type: "Data interpretation + natural language summary"
+      description: >
+        Converts funnel metrics (Inquiry→Interest→Deep Interest→Visit→Booking)
+        into human-readable summaries with actionable commentary.
+        Powers the Pipeline Health widget narrative.
+      inference_profile:
+        latency: "< 5s"
+        accuracy: "High"
+        context_window: "8K tokens"
+        throughput: "Low (dashboard refresh)"
+      llm_requirements:
+        - "Numerical reasoning"
+        - "Comparison and trend detection"
+        - "Clear, concise business language"
+
+    MOD-D3:
+      name: "People Performance AI Narrator"
+      source_section: "Section 9 — People Performance AI + Section 5 — Widget 5"
+      task_type: "KPI scoring + natural language feedback"
+      description: >
+        Evaluates each role (CRM Executive, BDM, Support Admin) against
+        5 Quantitative + 5 Qualitative KPIs.
+        Generates coaching-ready summaries for Manager review.
+        Flags: overloaded, underperforming, inactive.
+      inference_profile:
+        latency: "< 10s (batch)"
+        accuracy: "Very High"
+        context_window: "16K tokens (per person history)"
+        throughput: "Low-Medium (per team member)"
+      llm_requirements:
+        - "Structured data interpretation"
+        - "Comparative reasoning"
+        - "Diplomatic language (non-punitive)"
+        - "Explainability"
+
+    MOD-D4:
+      name: "Conversion Leakage Detector"
+      source_section: "Section 9 — A3 Conversion Leakage + Section 6 — R-4 Drop-off Reports"
+      task_type: "Pattern detection + root cause analysis"
+      description: >
+        Identifies where in the Profit Path leads are dropping off.
+        Correlates drop-offs with: price objections, location mismatch,
+        competitor, documentation delays, CRM neglect.
+        Generates explanations, not just numbers.
+      inference_profile:
+        latency: "< 15s (batch analysis)"
+        accuracy: "Very High"
+        context_window: "32K tokens"
+        throughput: "Low (weekly/daily analysis)"
+      llm_requirements:
+        - "Multi-factor reasoning"
+        - "Correlation detection"
+        - "Root cause explanation"
+        - "Actionable recommendation generation"
+
+    MOD-D5:
+      name: "Database Health Monitor"
+      source_section: "Section 9 — Database Health AI + Section 7 — Movement Rules"
+      task_type: "Rule compliance checking + alerting"
+      description: >
+        Monitors all 10 databases for hygiene issues.
+        Detects: wrong DB placement, leads stuck without movement,
+        Active DB overflow, Dormant build-up, Junk pollution.
+        Suggests auto-movement actions.
+      inference_profile:
+        latency: "< 10s (scheduled)"
+        accuracy: "High"
+        context_window: "16K tokens"
+        throughput: "Medium"
+      llm_requirements:
+        - "Rule-based reasoning"
+        - "Classification validation"
+        - "Movement recommendation"
+
+    # -------------------------------------------------------
+    # MODULE GROUP E — CONTENT & SOCIAL AI (Sections 2, 8)
+    # -------------------------------------------------------
+    MOD-E1:
+      name: "Mother Document Generator"
+      source_section: "Section 2 — PS-7 Mother Document Generator"
+      task_type: "Long-form content generation"
+      description: >
+        Takes Communication Template + Inventory + Legal highlights as input.
+        Generates complete Mother Document containing:
+        FAQs (20–50), objection handling, sales copy (AIDA/PAS),
+        WhatsApp templates, visit scripts, booking scripts.
+        Output goes to approval workflow before becoming live KB.
+      inference_profile:
+        latency: "< 60s (one-time generation per project)"
+        accuracy: "Very High (becomes live customer-facing content)"
+        context_window: "32K–64K tokens (large input + output)"
+        throughput: "Very Low (per project setup)"
+      llm_requirements:
+        - "Long-form structured content generation"
+        - "Marketing copywriting (AIDA, PAS, Feel-Felt-Found)"
+        - "FAQ generation from source material"
+        - "Objection handling frameworks"
+        - "Multi-format output (scripts, templates, copy)"
+        - "Real estate domain knowledge"
+
+    MOD-E2:
+      name: "Social Media Caption Generator"
+      source_section: "Section 8 — Content Library + Section 2 — PS-6 Communication Template"
+      task_type: "Short-form content generation"
+      description: >
+        Generates social captions for 10 content categories (Project Intro,
+        Location Advantage, Features, Price, Testimonials, etc.)
+        across 5 platforms (FB, IG, LinkedIn, YT, GMB).
+        Must follow brand voice and include CTAs.
+      inference_profile:
+        latency: "< 5s"
+        accuracy: "High (brand-safe, approval required)"
+        context_window: "4K–8K tokens"
+        throughput: "Medium (batch generation)"
+      llm_requirements:
+        - "Platform-aware formatting"
+        - "Hashtag generation"
+        - "CTA integration"
+        - "Tone consistency"
+
+    MOD-E3:
+      name: "Social Media Performance AI"
+      source_section: "Section 9 — Social Media AI + Section 8 — AI Role"
+      task_type: "Performance analysis + recommendation"
+      description: >
+        Monitors posting frequency, platform gaps, content fatigue.
+        Identifies best performing content types and posting times.
+        Generates alerts: 'Instagram inactive 7 days', 'Replicate high-performing reel'.
+      inference_profile:
+        latency: "< 10s (batch)"
+        accuracy: "Medium-High"
+        context_window: "8K tokens"
+        throughput: "Low (daily analysis)"
+      llm_requirements:
+        - "Metric interpretation"
+        - "Trend detection"
+        - "Recommendation generation"
+
+    # -------------------------------------------------------
+    # MODULE GROUP F — NURTURE & REFERRAL AI (Sections 7, 10)
+    # -------------------------------------------------------
+    MOD-F1:
+      name: "Nurture Reactivation Engine"
+      source_section: "Section 10 — W6 Nurture Bot + Section 7 — DB-2/DB-4"
+      task_type: "Personalized message generation"
+      description: >
+        Generates context-aware reactivation messages for Nurture,
+        Dormant, and Lost DB leads. Content types: festival wishes,
+        new availability, scarcity alerts, educational content.
+        Any positive CTA → Interest stage + CRM task.
+      inference_profile:
+        latency: "< 3s"
+        accuracy: "High (re-engagement quality matters)"
+        context_window: "4K–8K tokens (lead history)"
+        throughput: "High (batch campaigns)"
+      llm_requirements:
+        - "Personalization from lead history"
+        - "Respectful, non-pushy tone"
+        - "WhatsApp template compliance"
+        - "CTA optimization"
+
+    MOD-F2:
+      name: "Referral Intelligence"
+      source_section: "Section 10 — W7 Referral Bot + Section 7 — DB-8 Referral DB"
+      task_type: "Pattern detection + nudge generation"
+      description: >
+        Identifies top referrers from Client DB.
+        Suggests referral nudge timing and messaging.
+        Tracks referral → Active → Won pipeline.
+      inference_profile:
+        latency: "< 5s"
+        accuracy: "Medium-High"
+        context_window: "4K tokens"
+        throughput: "Low"
+      llm_requirements:
+        - "Client history analysis"
+        - "Engagement pattern detection"
+        - "Persuasive message drafting"
+
+
+# ============================================================================================
+# PART 2 — LOCAL LLM MODEL CATALOG (Evaluated for SellBot 2.0)
+# ============================================================================================
+
+local_llm_catalog:
+
+  description: >
+    All models listed below are open-weight, locally deployable, and evaluated
+    specifically for SellBot 2.0 UI-driven CRM workflows. Models are categorized
+    by size tier for Micro-LLM architecture deployment.
+
+  # ====================
+  # TIER 1 — MICRO MODELS (1B–4B parameters)
+  # Ultra-fast inference, classification, routing
+  # ====================
+  tier_1_micro:
+
+    model_1:
+      name: "Qwen2.5-3B-Instruct"
+      provider: "Alibaba / Qwen Team"
+      parameters: "3B"
+      quantization_recommended: "Q8_0 / Q6_K (GGUF)"
+      context_window: "32K tokens"
+      vram_required: "~3–4 GB"
+      license: "Apache 2.0"
+      ollama_id: "qwen2.5:3b-instruct"
+
+      strengths:
+        - "Exceptional intent classification accuracy for its size"
+        - "Strong multilingual support (English + Asian languages including Tamil)"
+        - "Reliable structured JSON output generation"
+        - "Fast inference on CPU — ideal for high-throughput routing"
+        - "Tool-calling capability built-in"
+        - "Excellent at few-shot learning for custom categories"
+
+      weaknesses:
+        - "Limited long-form generation quality"
+        - "May struggle with complex multi-step reasoning"
+        - "Creative writing quality below larger models"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-A3 (WhatsApp Intent & CTA Router)"
+            fit_score: 9.5
+            reason: "Ultra-fast classification with multilingual support. Perfect for real-time WhatsApp message routing."
+          - module: "MOD-A4 (Post-Visit Interest Assessment)"
+            fit_score: 9.0
+            reason: "Simple 3-class classification. Overkill but fast and accurate."
+          - module: "MOD-C3 (Support Ticket Router)"
+            fit_score: 9.0
+            reason: "Loan/Docs/Payment classification is straightforward for this model."
+        secondary_modules:
+          - module: "MOD-C2 (SLA Breach Predictor)"
+            fit_score: 7.0
+            reason: "Can handle simple temporal pattern matching with structured prompts."
+
+      production_ready: true
+      production_notes: >
+        Recommended as the primary classification micro-model.
+        Deploy multiple instances for high concurrency.
+        Average latency: 50–150ms per classification on GPU, 200–400ms on CPU.
+
+    model_2:
+      name: "Phi-4-mini (3.8B)"
+      provider: "Microsoft"
+      parameters: "3.8B"
+      quantization_recommended: "Q5_K_M / Q4_K_M (GGUF)"
+      context_window: "16K tokens"
+      vram_required: "~3–4 GB"
+      license: "MIT"
+      ollama_id: "phi4-mini"
+
+      strengths:
+        - "Outstanding reasoning quality for its size class"
+        - "Strong structured output and instruction following"
+        - "Excellent at logical deduction and validation"
+        - "MIT license — full commercial freedom"
+        - "Very low hallucination rate on factual tasks"
+        - "Strong at form validation and data extraction"
+
+      weaknesses:
+        - "Weaker multilingual support vs Qwen (English-primary)"
+        - "Smaller context window than Qwen2.5-3B"
+        - "Less natural conversational tone"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-B2 (L3 Form Intelligence)"
+            fit_score: 8.5
+            reason: "Strong reasoning for form validation and auto-fill suggestion from conversation context."
+          - module: "MOD-C1 (Next Action Task Suggester)"
+            fit_score: 8.0
+            reason: "Rule-aware reasoning to suggest correct next tasks based on SLA and stage."
+        secondary_modules:
+          - module: "MOD-A3 (Intent Router — fallback)"
+            fit_score: 7.5
+            reason: "Good backup classifier, especially for English-only deployments."
+
+      production_ready: true
+      production_notes: >
+        Best-in-class reasoning at micro scale. Use for logic-heavy
+        tasks where Qwen handles the multilingual routing.
+
+    model_3:
+      name: "Gemma-3n-E4B"
+      provider: "Google DeepMind"
+      parameters: "~4B effective (optimized for on-device)"
+      quantization_recommended: "Native quantization / Q4_K_M"
+      context_window: "32K tokens"
+      vram_required: "~2–3 GB"
+      license: "Gemma License (permissive commercial use)"
+      ollama_id: "gemma3n:e4b"
+
+      strengths:
+        - "Purpose-built for on-device and edge deployment"
+        - "Extremely memory efficient (designed for phones/tablets)"
+        - "Good instruction following and safety alignment"
+        - "Fast inference with low power consumption"
+        - "Strong summarization for short texts"
+
+      weaknesses:
+        - "Less capable than Qwen/Phi at complex classification"
+        - "Limited multilingual depth for Indian languages"
+        - "Newer model — less community fine-tuning available"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-A4 (Post-Visit Interest Assessment)"
+            fit_score: 8.5
+            reason: "Ultra-lightweight classification, perfect for simple sentiment tasks."
+        secondary_modules:
+          - module: "MOD-E2 (Social Caption Generator — drafts)"
+            fit_score: 7.0
+            reason: "Can generate quick social media caption drafts for human review."
+
+      production_ready: true
+      production_notes: >
+        Ideal for edge deployments (mobile sales partner apps).
+        Use when VRAM is extremely constrained.
+
+    model_4:
+      name: "TinyLlama-1.1B-Chat"
+      provider: "Community (Zhang et al.)"
+      parameters: "1.1B"
+      quantization_recommended: "Q8_0 (GGUF)"
+      context_window: "2K tokens"
+      vram_required: "~1 GB"
+      license: "Apache 2.0"
+      ollama_id: "tinyllama:1.1b-chat"
+
+      strengths:
+        - "Fastest inference of any model listed"
+        - "Runs on virtually any hardware including edge devices"
+        - "Adequate for simple binary/ternary classification"
+        - "Minimal resource footprint"
+
+      weaknesses:
+        - "Very limited reasoning capability"
+        - "Poor at multi-step tasks"
+        - "Small context window"
+        - "No meaningful multilingual support"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-A4 (Post-Visit Interest Assessment — edge fallback)"
+            fit_score: 7.0
+            reason: "Simple 3-option classification within capability."
+        secondary_modules:
+          - module: "MOD-C2 (SLA Breach — simple time checks)"
+            fit_score: 5.5
+            reason: "Very basic temporal checks only. Not recommended as primary."
+
+      production_ready: false
+      production_notes: >
+        Use ONLY as an ultra-lightweight fallback or for load testing.
+        Not recommended for customer-facing modules.
+
+
+  # ====================
+  # TIER 2 — SMALL MODELS (7B–14B parameters)
+  # Core workhorse tier — balanced speed + quality
+  # ====================
+  tier_2_small:
+
+    model_5:
+      name: "Qwen2.5-7B-Instruct"
+      provider: "Alibaba / Qwen Team"
+      parameters: "7B"
+      quantization_recommended: "Q5_K_M / Q4_K_M (GGUF)"
+      context_window: "128K tokens"
+      vram_required: "~6–8 GB (Q4)"
+      license: "Apache 2.0"
+      ollama_id: "qwen2.5:7b-instruct"
+
+      strengths:
+        - "Best-in-class tool-calling and structured output at 7B"
+        - "128K context window — exceptional for RAG"
+        - "Strong multilingual (English, Chinese, supports Indian languages)"
+        - "Excellent instruction following and function calling"
+        - "Outperforms Llama 3.1-8B on tool-use benchmarks"
+        - "Strong at data-to-text generation"
+        - "Active community and rapid iteration"
+
+      weaknesses:
+        - "Slightly less creative writing quality vs Llama"
+        - "Occasional verbosity in responses"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-A1 (WhatsApp Conversation Bot)"
+            fit_score: 9.5
+            reason: "Best combination of conversational quality, structured output, and multilingual support for customer-facing chat."
+          - module: "MOD-A2 (Knowledge Base Q&A Bot)"
+            fit_score: 9.0
+            reason: "128K context + strong grounding makes it ideal for RAG-based KB answers. Low hallucination with proper prompting."
+          - module: "MOD-B1 (Lead Intent Stage Detector)"
+            fit_score: 9.0
+            reason: "Can analyze full conversation history (128K) and classify intent with reasoning."
+          - module: "MOD-C1 (Next Action Task Suggester)"
+            fit_score: 9.0
+            reason: "Strong structured output for task recommendations. Understands business rules."
+          - module: "MOD-F1 (Nurture Reactivation Engine)"
+            fit_score: 8.5
+            reason: "Personalized message generation with lead context awareness."
+        secondary_modules:
+          - module: "MOD-D2 (Pipeline Health Narrator)"
+            fit_score: 8.0
+            reason: "Good data-to-text for dashboard summaries."
+          - module: "MOD-E2 (Social Caption Generator)"
+            fit_score: 8.0
+            reason: "Solid short-form generation with platform awareness."
+
+      production_ready: true
+      production_notes: >
+        PRIMARY WORKHORSE MODEL for SellBot 2.0.
+        Handles the majority of UI-driven AI tasks.
+        Deploy with vLLM for high-throughput production serving.
+        Average latency: 300–800ms on RTX 4070+.
+
+    model_6:
+      name: "Llama-3.1-8B-Instruct"
+      provider: "Meta AI"
+      parameters: "8B"
+      quantization_recommended: "Q5_K_M / Q4_K_M (GGUF)"
+      context_window: "128K tokens"
+      vram_required: "~6–8 GB (Q4)"
+      license: "Meta AI License (commercial use allowed)"
+      ollama_id: "llama3.1:8b-instruct"
+
+      strengths:
+        - "Most documented and widely supported open model"
+        - "Excellent conversational quality and natural tone"
+        - "Strong instruction following"
+        - "128K context window"
+        - "Largest ecosystem of fine-tuned variants"
+        - "Battle-tested in production deployments globally"
+        - "Very good at summarization and content creation"
+
+      weaknesses:
+        - "Tool-calling slightly behind Qwen2.5"
+        - "English-primary (multilingual improving but not as strong)"
+        - "Requires Meta license acceptance"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-A1 (WhatsApp Conversation Bot — fallback/alternative)"
+            fit_score: 8.5
+            reason: "Excellent conversational quality. Use if Qwen multilingual isn't needed."
+          - module: "MOD-E1 (Mother Document Generator — component)"
+            fit_score: 8.5
+            reason: "Strong at long-form script and FAQ generation. Natural writing style."
+          - module: "MOD-E2 (Social Caption Generator)"
+            fit_score: 9.0
+            reason: "Best creative writing quality at this tier. Natural, engaging captions."
+        secondary_modules:
+          - module: "MOD-D2 (Pipeline Health Narrator)"
+            fit_score: 8.5
+            reason: "Excellent at turning data into readable narratives."
+          - module: "MOD-F1 (Nurture Reactivation)"
+            fit_score: 8.0
+            reason: "Good personalized message quality."
+
+      production_ready: true
+      production_notes: >
+        Best alternative to Qwen2.5-7B. Use for content-heavy tasks
+        where writing quality matters more than structured output.
+        Ideal for Mother Document and social content generation pipelines.
+
+    model_7:
+      name: "Mistral-7B-Instruct-v0.3"
+      provider: "Mistral AI"
+      parameters: "7B"
+      quantization_recommended: "Q5_K_M (GGUF)"
+      context_window: "32K tokens"
+      vram_required: "~6 GB (Q4)"
+      license: "Apache 2.0"
+      ollama_id: "mistral:7b-instruct"
+
+      strengths:
+        - "Fastest 7B model for pure inference speed"
+        - "Very clean, concise response style"
+        - "Strong reasoning for its size"
+        - "Apache 2.0 — fully permissive"
+        - "Excellent at summarization and NLP tasks"
+        - "Lower VRAM usage due to efficient architecture"
+
+      weaknesses:
+        - "32K context (vs 128K for Qwen/Llama)"
+        - "Limited multilingual capabilities"
+        - "Slightly less capable at long-form generation"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-D2 (Pipeline Health Narrator)"
+            fit_score: 8.5
+            reason: "Concise, clean data-to-text summaries. No unnecessary verbosity."
+          - module: "MOD-D5 (Database Health Monitor)"
+            fit_score: 8.0
+            reason: "Rule-based reasoning with clear compliance checking."
+          - module: "MOD-C2 (SLA Breach Predictor)"
+            fit_score: 8.0
+            reason: "Fast pattern matching and alerting from structured data."
+        secondary_modules:
+          - module: "MOD-E3 (Social Performance AI)"
+            fit_score: 7.5
+            reason: "Good at metric interpretation and trend detection."
+
+      production_ready: true
+      production_notes: >
+        Use for internal dashboard narration and monitoring tasks
+        where speed and conciseness matter more than multilingual support.
+
+    model_8:
+      name: "Mistral-Nemo-12B-Instruct"
+      provider: "Mistral AI + NVIDIA"
+      parameters: "12B"
+      quantization_recommended: "Q4_K_M (GGUF)"
+      context_window: "128K tokens"
+      vram_required: "~8–10 GB (Q4)"
+      license: "Apache 2.0"
+      ollama_id: "mistral-nemo:12b-instruct"
+
+      strengths:
+        - "Sweet spot between 7B and larger models"
+        - "128K context window with strong retrieval"
+        - "Built jointly with NVIDIA — optimized for GPU inference"
+        - "Strong at complex NLP: translation, classification, summarization"
+        - "Good multilingual support"
+        - "Reliable structured outputs"
+
+      weaknesses:
+        - "Requires more VRAM than 7B models"
+        - "Slightly slower than pure 7B models"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-A2 (Knowledge Base Q&A Bot)"
+            fit_score: 9.0
+            reason: "128K context + strong grounding. Excellent RAG performance with low hallucination."
+          - module: "MOD-B1 (Lead Intent Stage Detector)"
+            fit_score: 9.0
+            reason: "Can process full lead conversation history with nuanced classification."
+          - module: "MOD-D3 (People Performance AI Narrator)"
+            fit_score: 8.5
+            reason: "Good at generating diplomatic, coaching-ready performance summaries."
+        secondary_modules:
+          - module: "MOD-B3 (Lead Scoring & Risk)"
+            fit_score: 8.0
+            reason: "Improved reasoning over 7B for anomaly detection."
+
+      production_ready: true
+      production_notes: >
+        Excellent upgrade path from 7B when quality needs increase.
+        Use for critical customer-facing Q&A and performance reporting.
+
+    model_9:
+      name: "Phi-4 (14B)"
+      provider: "Microsoft"
+      parameters: "14B"
+      quantization_recommended: "Q4_K_M (GGUF)"
+      context_window: "16K tokens"
+      vram_required: "~10–12 GB (Q4)"
+      license: "MIT"
+      ollama_id: "phi4:14b"
+
+      strengths:
+        - "Exceptional reasoning quality — outperforms many larger models"
+        - "Trained on high-quality synthetic + curated data"
+        - "Very low hallucination rate"
+        - "Strong mathematical and logical reasoning"
+        - "MIT license — maximum commercial flexibility"
+        - "Excellent at structured analysis and scoring"
+
+      weaknesses:
+        - "16K context window (smallest at this tier)"
+        - "Less conversational naturalness"
+        - "English-centric"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-B3 (Lead Scoring & Risk Detector)"
+            fit_score: 9.0
+            reason: "Best reasoning model at this tier. Explainable scoring with low hallucination."
+          - module: "MOD-B2 (L3 Form Intelligence)"
+            fit_score: 9.0
+            reason: "Strong validation logic and information extraction."
+          - module: "MOD-D4 (Conversion Leakage Detector)"
+            fit_score: 8.5
+            reason: "Multi-factor reasoning and root cause analysis capability."
+        secondary_modules:
+          - module: "MOD-C1 (Next Action Task Suggester)"
+            fit_score: 8.0
+            reason: "Rule-aware reasoning for task recommendation."
+
+      production_ready: true
+      production_notes: >
+        Deploy for all analytical/reasoning-heavy internal tasks.
+        Not recommended for customer-facing chat due to less natural tone.
+        Pair with Qwen for a reasoning + conversation split architecture.
+
+
+  # ====================
+  # TIER 3 — MEDIUM MODELS (24B–32B parameters)
+  # High-quality reasoning + generation
+  # ====================
+  tier_3_medium:
+
+    model_10:
+      name: "Qwen2.5-32B-Instruct"
+      provider: "Alibaba / Qwen Team"
+      parameters: "32B"
+      quantization_recommended: "Q4_K_M (GGUF)"
+      context_window: "128K tokens"
+      vram_required: "~20–24 GB (Q4)"
+      license: "Apache 2.0"
+      ollama_id: "qwen2.5:32b-instruct"
+
+      strengths:
+        - "Near-frontier reasoning quality"
+        - "128K context — handles full daily CRM state"
+        - "Best open-source model for tool calling at this tier"
+        - "Excellent multilingual support"
+        - "Strong at complex multi-step analysis"
+        - "Very good at data-to-text and insight generation"
+
+      weaknesses:
+        - "Requires 24GB GPU (RTX 3090/4090)"
+        - "Higher latency than 7B models"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-D1 (Daily Top 5 Insights Generator)"
+            fit_score: 9.5
+            reason: "Best model for synthesizing full CRM daily state into 5 actionable insights. 128K context handles all data."
+          - module: "MOD-D4 (Conversion Leakage Detector)"
+            fit_score: 9.5
+            reason: "Multi-factor root cause analysis with clear explanation generation."
+          - module: "MOD-E1 (Mother Document Generator)"
+            fit_score: 9.5
+            reason: "Produces highest quality long-form content: FAQs, scripts, sales copy, objection handling."
+          - module: "MOD-D3 (People Performance AI)"
+            fit_score: 9.0
+            reason: "Nuanced, diplomatic performance narratives with full context."
+        secondary_modules:
+          - module: "MOD-B3 (Lead Scoring & Risk)"
+            fit_score: 9.0
+            reason: "Complex scoring with full explainability."
+
+      production_ready: true
+      production_notes: >
+        PREMIUM TIER MODEL for SellBot 2.0.
+        Use for daily insights, Mother Document generation,
+        and critical analytical tasks.
+        Deploy on dedicated GPU (RTX 4090 or A6000).
+        Schedule batch jobs during off-peak hours.
+
+    model_11:
+      name: "DeepSeek-R1-Distill-Qwen-32B"
+      provider: "DeepSeek AI (distilled on Qwen base)"
+      parameters: "32B"
+      quantization_recommended: "Q4_K_M (GGUF)"
+      context_window: "64K tokens"
+      vram_required: "~20–24 GB (Q4)"
+      license: "DeepSeek License (commercial use allowed)"
+      ollama_id: "deepseek-r1:32b"
+
+      strengths:
+        - "Chain-of-Thought reasoning built into the model"
+        - "Exceptional at complex logic, math, and analysis"
+        - "Shows reasoning steps transparently"
+        - "Strong at debugging patterns and anomaly detection"
+        - "Excellent at multi-step decision trees"
+
+      weaknesses:
+        - "Slower due to CoT generation overhead"
+        - "Less natural conversational style"
+        - "Not ideal for customer-facing interactions"
+        - "Can be verbose with reasoning traces"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-D4 (Conversion Leakage Detector)"
+            fit_score: 9.5
+            reason: "CoT reasoning perfectly suited for multi-step root cause analysis."
+          - module: "MOD-B3 (Lead Scoring & Risk Detector)"
+            fit_score: 9.0
+            reason: "Transparent reasoning for scoring decisions. Excellent explainability."
+        secondary_modules:
+          - module: "MOD-D1 (Daily Top 5 Insights)"
+            fit_score: 8.0
+            reason: "Good at analytical insights but may over-explain. Needs output formatting."
+
+      production_ready: true
+      production_notes: >
+        Use specifically for analytical deep-dives and complex reasoning.
+        Not for real-time or customer-facing tasks.
+        Excellent for weekly pattern detection reports (Section 9 — R-7).
+
+    model_12:
+      name: "Mistral-Small-24B-Instruct"
+      provider: "Mistral AI"
+      parameters: "24B"
+      quantization_recommended: "Q4_K_M (GGUF)"
+      context_window: "128K tokens"
+      vram_required: "~16–18 GB (Q4)"
+      license: "Apache 2.0"
+      ollama_id: "mistral-small:24b-instruct"
+
+      strengths:
+        - "Knowledge-dense architecture — punches above its weight"
+        - "128K context with strong retrieval"
+        - "Multimodal support (can process images)"
+        - "Excellent instruction following"
+        - "Lower VRAM than 32B alternatives"
+        - "Very reliable for production workloads"
+
+      weaknesses:
+        - "Slightly below Qwen-32B on complex reasoning"
+        - "Multilingual not as strong as Qwen for Indian languages"
+
+      sellbot_ui_fit:
+        primary_modules:
+          - module: "MOD-E1 (Mother Document Generator)"
+            fit_score: 8.5
+            reason: "Good long-form generation with 128K context. Slightly below Qwen-32B quality."
+          - module: "MOD-D1 (Daily Top 5 Insights — alternative)"
+            fit_score: 8.5
+            reason: "Strong daily summarization with lower VRAM requirement than 32B."
+        secondary_modules:
+          - module: "MOD-D3 (People Performance AI)"
+            fit_score: 8.0
+            reason: "Clean, professional performance summaries."
+
+      production_ready: true
+      production_notes: >
+        Good alternative to Qwen-32B when VRAM is limited to ~16GB.
+        More resource-efficient while maintaining high quality.
+
+
+# ============================================================================================
+# PART 3 — MODULE-WISE MODEL MAPPING (Micro-LLM Architecture)
+# ============================================================================================
+
+micro_llm_architecture:
+
+  description: >
+    SellBot 2.0 uses a Micro-LLM architecture where different AI modules
+    are served by specifically chosen models optimized for that task.
+    This avoids one-size-fits-all deployment and maximizes efficiency.
+    Multiple models run simultaneously, each handling its specialty.
+
+  architecture_principles:
+    - "Right-size model per task — never use a 32B model for simple classification"
+    - "Latency-critical modules use Tier 1 micro-models"
+    - "Customer-facing modules use Tier 2 with best conversational quality"
+    - "Analytical/insight modules use Tier 2–3 with best reasoning"
+    - "Content generation uses Tier 3 with longest context and best writing"
+    - "All models served via unified API gateway (Ollama / vLLM)"
+
+  # -------------------------------------------------------
+  # PRIMARY MAPPING (Recommended Production Configuration)
+  # -------------------------------------------------------
+  primary_mapping:
+
+    # --- Real-Time Customer-Facing (< 1s latency) ---
+    realtime_customer_facing:
+      MOD-A1_whatsapp_conversation_bot:
+        primary_model: "Qwen2.5-7B-Instruct"
+        fallback_model: "Llama-3.1-8B-Instruct"
+        reason: "Best multilingual conversational quality with structured output for CRM injection."
+        deployment: "vLLM with continuous batching, 2 GPU workers"
+
+      MOD-A2_knowledge_base_qa_bot:
+        primary_model: "Qwen2.5-7B-Instruct"
+        fallback_model: "Mistral-Nemo-12B-Instruct"
+        reason: "128K context handles large KB chunks. Strong grounding prevents hallucination."
+        deployment: "vLLM with RAG pipeline (LlamaIndex / LangChain)"
+        rag_notes: >
+          Vector store: Qdrant or ChromaDB.
+          Embedding model: bge-small-en-v1.5 or multilingual-e5-large.
+          Retrieval: top-5 chunks, reranking with cross-encoder.
+          KB source: Approved Knowledge Base only (Section 2 — PS-8).
+
+      MOD-A3_intent_cta_router:
+        primary_model: "Qwen2.5-3B-Instruct"
+        fallback_model: "Phi-4-mini (3.8B)"
+        reason: "Ultra-fast classification. Processes every incoming message. Must be < 300ms."
+        deployment: "Ollama with dedicated instance, high concurrency"
+
+      MOD-A4_post_visit_assessment:
+        primary_model: "Qwen2.5-3B-Instruct"
+        fallback_model: "Gemma-3n-E4B"
+        reason: "Simple classification task. Micro-model sufficient."
+        deployment: "Shared with MOD-A3 instance"
+
+    # --- Internal CRM Intelligence (1–5s latency acceptable) ---
+    internal_crm_intelligence:
+      MOD-B1_lead_intent_detector:
+        primary_model: "Qwen2.5-7B-Instruct"
+        fallback_model: "Mistral-Nemo-12B-Instruct"
+        reason: "Needs full conversation history analysis with 128K context."
+        deployment: "Shared with MOD-A1/A2 vLLM instance, lower priority queue"
+
+      MOD-B2_l3_form_intelligence:
+        primary_model: "Phi-4 (14B)"
+        fallback_model: "Phi-4-mini (3.8B)"
+        reason: "Reasoning-heavy validation and extraction. Phi excels here."
+        deployment: "On-demand inference, triggered by L3 form events"
+
+      MOD-B3_lead_scoring_risk:
+        primary_model: "Phi-4 (14B)"
+        fallback_model: "DeepSeek-R1-Distill-Qwen-32B"
+        reason: "Explainable scoring requires strong reasoning. Phi-4 best at this tier."
+        deployment: "Batch processing every 15–30 minutes"
+
+      MOD-C1_next_action_suggester:
+        primary_model: "Qwen2.5-7B-Instruct"
+        fallback_model: "Phi-4-mini (3.8B)"
+        reason: "Structured task output with business rule awareness."
+        deployment: "Real-time per dashboard load, shared instance"
+
+      MOD-C2_sla_breach_predictor:
+        primary_model: "Mistral-7B-Instruct-v0.3"
+        fallback_model: "Qwen2.5-3B-Instruct"
+        reason: "Fast pattern matching from structured event logs."
+        deployment: "Batch every 10–15 minutes"
+
+      MOD-C3_support_ticket_router:
+        primary_model: "Qwen2.5-3B-Instruct"
+        fallback_model: "Phi-4-mini (3.8B)"
+        reason: "Simple multi-class classification. Micro-model sufficient."
+        deployment: "Shared with MOD-A3 instance"
+
+    # --- Dashboard & Insights (5–30s latency acceptable) ---
+    dashboard_insights:
+      MOD-D1_daily_top5_insights:
+        primary_model: "Qwen2.5-32B-Instruct"
+        fallback_model: "Mistral-Small-24B-Instruct"
+        reason: "Most critical AI output. Owner decisions depend on this. Needs 128K context for full CRM state."
+        deployment: "Scheduled batch job — 1x daily at configured time"
+
+      MOD-D2_pipeline_health_narrator:
+        primary_model: "Mistral-7B-Instruct-v0.3"
+        fallback_model: "Qwen2.5-7B-Instruct"
+        reason: "Concise, clean data summaries. Speed matters for dashboard refresh."
+        deployment: "On-demand per dashboard load"
+
+      MOD-D3_people_performance_narrator:
+        primary_model: "Qwen2.5-32B-Instruct"
+        fallback_model: "Mistral-Nemo-12B-Instruct"
+        reason: "Nuanced, diplomatic narratives need larger model capability."
+        deployment: "Batch — daily or on-demand per Manager review"
+
+      MOD-D4_conversion_leakage_detector:
+        primary_model: "DeepSeek-R1-Distill-Qwen-32B"
+        fallback_model: "Qwen2.5-32B-Instruct"
+        reason: "Chain-of-Thought reasoning ideal for multi-factor root cause analysis."
+        deployment: "Batch — daily or weekly analysis"
+
+      MOD-D5_database_health_monitor:
+        primary_model: "Mistral-7B-Instruct-v0.3"
+        fallback_model: "Qwen2.5-7B-Instruct"
+        reason: "Rule-based compliance checking. 7B sufficient for structured rules."
+        deployment: "Batch — every 6 hours"
+
+    # --- Content Generation (30–60s latency acceptable) ---
+    content_generation:
+      MOD-E1_mother_document_generator:
+        primary_model: "Qwen2.5-32B-Instruct"
+        fallback_model: "Llama-3.1-8B-Instruct"
+        reason: "Highest quality long-form generation. 128K context for large input+output."
+        deployment: "On-demand — triggered per new project setup"
+        pipeline_notes: >
+          Multi-pass generation recommended:
+          Pass 1: Generate FAQs and features (Qwen-32B)
+          Pass 2: Generate scripts and objection handling (Qwen-32B)
+          Pass 3: Generate WhatsApp templates and sales copy (Llama-8B for natural tone)
+          Pass 4: Quality review and formatting (Qwen-32B)
+          Output → Approval workflow (CSS-4)
+
+      MOD-E2_social_caption_generator:
+        primary_model: "Llama-3.1-8B-Instruct"
+        fallback_model: "Qwen2.5-7B-Instruct"
+        reason: "Best creative writing quality at 7B tier. Natural, engaging captions."
+        deployment: "Batch generation per content calendar schedule"
+
+      MOD-E3_social_performance_ai:
+        primary_model: "Mistral-7B-Instruct-v0.3"
+        fallback_model: "Qwen2.5-7B-Instruct"
+        reason: "Metric interpretation and trend recommendations."
+        deployment: "Daily batch analysis"
+
+    # --- Nurture & Referral (1–5s latency) ---
+    nurture_referral:
+      MOD-F1_nurture_reactivation:
+        primary_model: "Qwen2.5-7B-Instruct"
+        fallback_model: "Llama-3.1-8B-Instruct"
+        reason: "Personalized messages from lead history. Multilingual support for diverse DB."
+        deployment: "Batch — campaign schedule or trigger-based"
+
+      MOD-F2_referral_intelligence:
+        primary_model: "Mistral-7B-Instruct-v0.3"
+        fallback_model: "Qwen2.5-3B-Instruct"
+        reason: "Pattern detection and nudge generation. Lightweight task."
+        deployment: "Weekly batch analysis"
+
+
+# ============================================================================================
+# PART 4 — INFRASTRUCTURE & DEPLOYMENT SPECIFICATIONS
+# ============================================================================================
+
+infrastructure:
+
+  deployment_stack:
+    inference_server:
+      primary: "vLLM"
+      reason: "High-throughput, GPU-optimized, supports continuous batching and tensor parallelism."
+      use_for: "All Tier 2 and Tier 3 production models"
+    lightweight_server:
+      primary: "Ollama"
+      reason: "Simple setup, fast model switching, ideal for Tier 1 micro-models."
+      use_for: "Tier 1 classification models and development/testing"
+    model_format: "GGUF (via llama.cpp backend) or native PyTorch (via vLLM)"
+    api_gateway: "Unified OpenAI-compatible API endpoint for all models"
+
+  embedding_models:
+    for_rag:
+      primary: "bge-small-en-v1.5"
+      multilingual: "multilingual-e5-large"
+      deployment: "Local via sentence-transformers or FastEmbed"
+    vector_store:
+      primary: "Qdrant (self-hosted)"
+      alternative: "ChromaDB"
+      reason: "Both run locally, no cloud dependency"
+
+  hardware_configurations:
+
+    minimum_viable_production:
+      name: "Single GPU Setup"
+      gpu: "1x NVIDIA RTX 4090 (24GB VRAM)"
+      cpu: "16-core (Intel i9 / AMD Ryzen 9)"
+      ram: "64 GB DDR5"
+      storage: "1TB NVMe SSD"
+      models_running_simultaneously:
+        - "Qwen2.5-3B (Tier 1 — classification) → ~3 GB"
+        - "Qwen2.5-7B Q4 (Tier 2 — conversation + RAG) → ~6 GB"
+        - "Mistral-7B Q4 (Tier 2 — dashboards) → ~5 GB"
+        - "Total VRAM: ~14 GB (room for Tier 3 on-demand)"
+      tier_3_handling: "Load Qwen-32B Q4 on-demand for scheduled batch jobs (swap out Tier 2 temporarily)"
+      concurrent_sessions: "~20–30 WhatsApp conversations"
+      monthly_cost_estimate: "₹0 (one-time hardware ≈ ₹2.5–3L)"
+
+    recommended_production:
+      name: "Dual GPU Setup"
+      gpu: "2x NVIDIA RTX 4090 (48GB total) OR 1x NVIDIA A6000 (48GB)"
+      cpu: "32-core"
+      ram: "128 GB DDR5"
+      storage: "2TB NVMe SSD"
+      models_running_simultaneously:
+        - "GPU-1: Qwen2.5-3B + Qwen2.5-7B (customer-facing)"
+        - "GPU-2: Phi-4-14B + Mistral-7B (analytics) + Qwen-32B Q4 (batch)"
+      concurrent_sessions: "~50–100 WhatsApp conversations"
+      monthly_cost_estimate: "₹0 recurring (one-time ≈ ₹5–6L)"
+
+    enterprise_production:
+      name: "Multi-GPU Server"
+      gpu: "4x NVIDIA A6000 (192GB total) OR 2x NVIDIA A100 (160GB)"
+      cpu: "64-core"
+      ram: "256 GB DDR5"
+      storage: "4TB NVMe RAID"
+      models_running_simultaneously:
+        - "All Tier 1, 2, and 3 models concurrently"
+        - "Multiple vLLM workers with tensor parallelism"
+      concurrent_sessions: "~500+ WhatsApp conversations"
+      monthly_cost_estimate: "₹0 recurring (one-time ≈ ₹15–25L)"
+
+  model_lifecycle:
+    model_updates: "Quarterly evaluation of new model releases"
+    fine_tuning: >
+      After 3 months of production data collection, fine-tune
+      Qwen2.5-7B on SellBot-specific conversation patterns,
+      real estate terminology, and intent classification data.
+      Fine-tuning improves accuracy by 15–25% on domain tasks.
+    monitoring:
+      - "Track per-model latency, accuracy, and hallucination rates"
+      - "A/B test new model versions before promotion"
+      - "Log all LLM inputs/outputs for quality review"
+
+
+# ============================================================================================
+# PART 5 — SUMMARY: MODEL USAGE HEATMAP
+# ============================================================================================
+
+model_usage_summary:
+
+  description: >
+    Quick reference showing which models serve which modules.
+    P = Primary, F = Fallback, - = Not used.
+
+  heatmap:
+    #                          | Qwen   | Qwen  | Phi-4 | Phi-4  | Llama  | Mistral | Mistral | Gemma  | Qwen   | DS-R1  | Mistral |
+    #                          | 2.5-3B | 2.5-7B| mini  | 14B    | 3.1-8B | 7B      | Nemo12B | 3n-E4B | 2.5-32B| 32B    | Small24B|
+    # Module                   |--------|-------|-------|--------|--------|---------|---------|--------|--------|--------|---------|
+    MOD-A1_WA_Conversation:     { qwen3b: "-",  qwen7b: "P", phi_mini: "-", phi14b: "-", llama8b: "F", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-A2_KB_QA:               { qwen3b: "-",  qwen7b: "P", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "F", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-A3_Intent_Router:       { qwen3b: "P",  qwen7b: "-", phi_mini: "F", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-A4_Visit_Assessment:    { qwen3b: "P",  qwen7b: "-", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "-", gemma4b: "F", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-B1_Lead_Intent:         { qwen3b: "-",  qwen7b: "P", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "F", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-B2_L3_Form:             { qwen3b: "-",  qwen7b: "-", phi_mini: "F", phi14b: "P", llama8b: "-", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-B3_Lead_Scoring:        { qwen3b: "-",  qwen7b: "-", phi_mini: "-", phi14b: "P", llama8b: "-", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "F", msmall24b: "-" }
+    MOD-C1_Task_Suggester:      { qwen3b: "-",  qwen7b: "P", phi_mini: "F", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-C2_SLA_Predictor:       { qwen3b: "F",  qwen7b: "-", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "P", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-C3_Ticket_Router:       { qwen3b: "P",  qwen7b: "-", phi_mini: "F", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-D1_Daily_Insights:      { qwen3b: "-",  qwen7b: "-", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "P", dsr1_32b: "-", msmall24b: "F" }
+    MOD-D2_Pipeline_Narrator:   { qwen3b: "-",  qwen7b: "F", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "P", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-D3_People_Performance:  { qwen3b: "-",  qwen7b: "-", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "F", gemma4b: "-", qwen32b: "P", dsr1_32b: "-", msmall24b: "-" }
+    MOD-D4_Leakage_Detector:    { qwen3b: "-",  qwen7b: "-", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "F", dsr1_32b: "P", msmall24b: "-" }
+    MOD-D5_DB_Health:           { qwen3b: "-",  qwen7b: "F", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "P", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-E1_Mother_Doc:          { qwen3b: "-",  qwen7b: "-", phi_mini: "-", phi14b: "-", llama8b: "F", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "P", dsr1_32b: "-", msmall24b: "-" }
+    MOD-E2_Social_Captions:     { qwen3b: "-",  qwen7b: "F", phi_mini: "-", phi14b: "-", llama8b: "P", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-E3_Social_Perf_AI:      { qwen3b: "-",  qwen7b: "F", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "P", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-F1_Nurture_Reactivate:  { qwen3b: "-",  qwen7b: "P", phi_mini: "-", phi14b: "-", llama8b: "F", mistral7b: "-", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+    MOD-F2_Referral_Intel:      { qwen3b: "F",  qwen7b: "-", phi_mini: "-", phi14b: "-", llama8b: "-", mistral7b: "P", nemo12b: "-", gemma4b: "-", qwen32b: "-", dsr1_32b: "-", msmall24b: "-" }
+
+  model_load_count:
+    description: "Number of modules each model serves (Primary + Fallback)"
+    counts:
+      Qwen2.5-3B-Instruct: { primary: 3, fallback: 3, total: 6 }
+      Qwen2.5-7B-Instruct: { primary: 5, fallback: 5, total: 10 }
+      Phi-4-mini-3.8B:     { primary: 0, fallback: 4, total: 4 }
+      Phi-4-14B:            { primary: 3, fallback: 0, total: 3 }
+      Llama-3.1-8B:         { primary: 1, fallback: 3, total: 4 }
+      Mistral-7B:           { primary: 5, fallback: 0, total: 5 }
+      Mistral-Nemo-12B:     { primary: 0, fallback: 3, total: 3 }
+      Gemma-3n-E4B:         { primary: 0, fallback: 1, total: 1 }
+      Qwen2.5-32B:          { primary: 4, fallback: 1, total: 5 }
+      DeepSeek-R1-32B:      { primary: 1, fallback: 1, total: 2 }
+      Mistral-Small-24B:    { primary: 0, fallback: 1, total: 1 }
+
+  core_production_models:
+    description: "Minimum 4 models needed for full SellBot 2.0 AI coverage"
+    essential_four:
+      1: { model: "Qwen2.5-3B-Instruct",  role: "Classification & Routing Engine" }
+      2: { model: "Qwen2.5-7B-Instruct",  role: "Conversation & RAG Workhorse" }
+      3: { model: "Mistral-7B-Instruct",   role: "Dashboard Narration & Monitoring" }
+      4: { model: "Qwen2.5-32B-Instruct",  role: "Insights Generation & Content" }
+    combined_vram: "~34 GB (Q4 quantization) — fits on dual RTX 4090"

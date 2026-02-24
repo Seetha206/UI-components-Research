@@ -1,0 +1,315 @@
+generative_ui_architecture:
+  description: >
+    Complete architecture reference for Generative UI systems.
+    AI assembles, selects, and streams UI components at runtime
+    based on user intent, context, and conversation state.
+
+  core_loop:
+    steps:
+      - step: 1
+        name: user_input
+        description: User types message, clicks, or triggers an action
+        signals: [text_input, click, cursor_movement, api_call, voice]
+
+      - step: 2
+        name: intent_recognition
+        description: LLM interprets user intent and conversation context
+        models_used: [Tier1_classifier, Tier2_conversational]
+        output: intent_label + tool_selection
+
+      - step: 3
+        name: tool_call
+        description: LLM decides to call a tool (function call / tool use)
+        format: JSON tool_call with function name + arguments
+
+      - step: 4
+        name: tool_execution
+        description: Tool runs and returns structured data
+        output: JSON data object
+
+      - step: 5
+        name: component_selection
+        description: Tool output mapped to React component
+        pattern: tool_result -> component_props -> React component
+
+      - step: 6
+        name: streaming_render
+        description: Component streamed to client in real-time
+        technology: [React Server Components, SSE, WebSockets]
+
+      - step: 7
+        name: feedback_capture
+        description: User interaction with rendered component captured
+        signals: [clicks, time_spent, explicit_feedback, next_action]
+
+      - step: 8
+        name: reinforcement
+        description: Feedback improves future UI decisions
+        method: [RL, fine-tuning, RAG context update]
+
+  patterns:
+    static_generative_ui:
+      control: frontend_owns_ui
+      freedom: low
+      mechanism: Agent selects predefined component + fills with data
+      protocol: AG-UI
+      best_for: Branded enterprise apps, consistent CRM dashboards
+      example:
+        user_says: Show me today's pipeline
+        agent_does: Selects <PipelineDashboard> component
+        agent_fills: {timeframe: today, data: <fetched>}
+        frontend_renders: PipelineDashboard with agent data
+
+    declarative_generative_ui:
+      control: shared
+      freedom: medium
+      mechanism: Agent returns structured UI spec, frontend renders
+      protocol: A2UI / Open-JSON-UI
+      best_for: Flexible product surfaces with design guardrails
+      example:
+        agent_returns:
+          type: card
+          title: Lead Details
+          fields:
+            - label: Intent Stage
+              value: I2
+            - label: Next Action
+              value: Schedule site visit
+          actions:
+            - label: Call Now
+              action: call_lead
+
+    open_ended_generative_ui:
+      control: agent_owns
+      freedom: high
+      mechanism: Agent generates full free-form UI surface
+      protocol: MCP Apps
+      best_for: Simulations, exploratory tools, prototyping
+      example:
+        user_says: Build me a comparison table for these 3 properties
+        agent_generates: Full custom comparison UI with filters + sorting
+
+  layers:
+    frontend:
+      technologies: [React, Next.js 15, Vue, Svelte]
+      responsibilities:
+        - Render streamed components
+        - Manage UI state
+        - Capture user interactions
+        - Apply design system constraints
+
+    genui_middleware:
+      technologies: [Vercel AI SDK, CopilotKit, LangGraph, Tambo]
+      responsibilities:
+        - Map tool calls to React components
+        - Handle streaming (SSE / WebSockets)
+        - Manage conversation state
+        - Route to correct LLM tier
+
+    api_layer:
+      format: OpenAI-compatible REST API
+      endpoints:
+        - /v1/chat/completions
+        - /v1/embeddings
+        - /v1/models
+      streaming: Server-Sent Events (SSE)
+
+    inference_backend:
+      options:
+        ollama:
+          best_for: Development, small teams
+          models: [Llama, Mistral, Qwen, DeepSeek, Gemma, Phi]
+          quantization: [GGUF Q4, Q5, Q8]
+        vllm:
+          best_for: Production high-throughput
+          batching: continuous
+          parallelism: tensor (multi-GPU)
+        localai:
+          best_for: Full AI stack (text + image + audio)
+          features: [LocalAGI, LocalRecall, P2P inference]
+
+    vector_store:
+      options: [Qdrant, ChromaDB, Weaviate, pgvector]
+      embedding_models:
+        english: bge-small-en-v1.5
+        multilingual: multilingual-e5-large
+      use_case: RAG for KB Q&A, document grounding, semantic search
+
+  model_tiers:
+    tier1_routing:
+      parameter_range: 1B-4B
+      latency_target: <300ms
+      use_cases:
+        - Intent classification
+        - UI action routing
+        - Support ticket triage
+        - Simple sentiment detection
+      models:
+        - name: Qwen2.5-3B-Instruct
+          vram_q4: 3-4GB
+          license: Apache 2.0
+          strengths: [intent_classification, multilingual, JSON_output]
+        - name: Phi-4-mini
+          params: 3.8B
+          vram_q4: 3-4GB
+          license: MIT
+          strengths: [reasoning, form_validation, low_hallucination]
+        - name: Gemma-3n-E4B
+          params: 4B_effective
+          vram_q4: 2-3GB
+          license: Gemma
+          strengths: [edge_deployment, mobile, ultra_lightweight]
+        - name: TinyLlama-1.1B
+          params: 1.1B
+          vram_q4: 1GB
+          license: Apache 2.0
+          production_ready: false
+          note: Fallback only, not for customer-facing
+
+    tier2_conversational:
+      parameter_range: 7B-14B
+      latency_target: 300ms-800ms
+      use_cases:
+        - Conversation management
+        - RAG and KB Q&A
+        - Dashboard narration
+        - Lead scoring
+        - Task suggestion
+        - Content generation
+      models:
+        - name: Qwen2.5-7B-Instruct
+          params: 7B
+          vram_q4: 6-8GB
+          context: 128K
+          license: Apache 2.0
+          role: primary_workhorse
+          strengths: [tool_calling, multilingual, RAG, structured_output]
+        - name: Llama-3.1-8B-Instruct
+          params: 8B
+          vram_q4: 6-8GB
+          context: 128K
+          license: Meta AI
+          strengths: [natural_tone, creative_content, wide_ecosystem]
+        - name: Mistral-7B-Instruct-v0.3
+          params: 7B
+          vram_q4: 6GB
+          context: 32K
+          license: Apache 2.0
+          strengths: [fastest_7B, concise_output, dashboard_narration]
+        - name: Mistral-Nemo-12B
+          params: 12B
+          vram_q4: 8-10GB
+          context: 128K
+          license: Apache 2.0
+          strengths: [RAG_quality, NLP_tasks, NVIDIA_optimized]
+        - name: Phi-4
+          params: 14B
+          vram_q4: 10-12GB
+          context: 16K
+          license: MIT
+          strengths: [reasoning, explainability, low_hallucination]
+
+    tier3_insights:
+      parameter_range: 24B-32B
+      latency_target: 1s-30s (batch preferred)
+      use_cases:
+        - Daily insight generation
+        - Complex root cause analysis
+        - Long-form content (Mother Documents)
+        - Performance narratives
+        - Contract analysis
+      models:
+        - name: Qwen2.5-32B-Instruct
+          params: 32B
+          vram_q4: 20-24GB
+          context: 128K
+          license: Apache 2.0
+          role: premium_tier
+          deployment: scheduled_batch
+        - name: DeepSeek-R1-Distill-Qwen-32B
+          params: 32B
+          vram_q4: 20-24GB
+          context: 64K
+          license: DeepSeek
+          strengths: [chain_of_thought, explainability, anomaly_detection]
+          note: Slower due to CoT overhead — batch/analytical only
+        - name: Mistral-Small-24B
+          params: 24B
+          vram_q4: 16-18GB
+          context: 128K
+          license: Apache 2.0
+          note: Lower VRAM alternative to 32B models
+
+  hardware:
+    developer_testing:
+      gpu: RTX 3080 / RTX 4070
+      vram: 12GB
+      ram: 32GB
+      concurrent_sessions: 1-3
+
+    small_team:
+      gpu: RTX 4090
+      vram: 24GB
+      ram: 64GB
+      concurrent_sessions: 5-10
+
+    production_minimum:
+      gpu: 2x RTX 4090
+      vram: 48GB
+      ram: 128GB
+      concurrent_sessions: 20-30
+
+    production_enterprise:
+      option_a:
+        gpu: 4x A6000
+        vram: 192GB
+        ram: 256GB+
+        concurrent_sessions: 200-500+
+      option_b:
+        gpu: 2x A100
+        vram: 160GB
+        ram: 256GB+
+        concurrent_sessions: 200-500+
+
+  model_formats:
+    gguf:
+      use_case: CPU+GPU, Ollama, llama.cpp
+      quantization_options: [Q4_K_M, Q5_K_M, Q6_K, Q8_0]
+      recommended: Q5_K_M (best quality/speed balance)
+    gptq:
+      use_case: GPU-only, fast inference
+      runtime: [AutoGPTQ, text-gen-webui]
+    awq:
+      use_case: GPU-only, memory efficient
+      runtime: [AutoAWQ, vLLM]
+    fp16_bf16:
+      use_case: Full precision, maximum quality
+      runtime: [vLLM, transformers]
+      note: Requires more VRAM
+
+  protocols:
+    ag_ui:
+      description: Agent-User Interaction Protocol
+      direction: bidirectional
+      creator: CopilotKit
+      adopted_by: [Google, LangChain, AWS, Microsoft, Mastra, PydanticAI]
+      use_case: Static Generative UI — agent selects predefined components
+
+    a2ui:
+      description: Agent-to-UI open project
+      creator: Google
+      use_case: Declarative Generative UI — agent returns structured UI spec
+      compatibility: Day-zero compatible with AG-UI
+
+    mcp:
+      description: Model Context Protocol
+      creator: Anthropic
+      adopted_by: OpenAI (March 2025) + 5000+ active servers
+      use_case: Universal AI-system connectivity, open-ended GenUI
+
+  latency_targets:
+    customer_facing_routing: <300ms
+    conversational_ai: 300-800ms
+    internal_crm_operations: 1-5s
+    batch_insights_generation: <30s
+    document_generation: <120s

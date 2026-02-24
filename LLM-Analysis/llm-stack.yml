@@ -1,0 +1,212 @@
+llm_stack:
+  project: SellBot 2.0 — UI Component + CRM GenUI
+  description: >
+    Full LLM stack configuration for our use case.
+    Phase 1: Runtime GenUI (LLM selects existing components).
+    Phase 2: UI Code Generation (LLM writes new components).
+
+  phases:
+    phase_1:
+      name: Runtime Generative UI
+      description: LLM selects and populates existing components per user role and context
+      status: immediate_priority
+
+      models:
+        intent_router:
+          model: Qwen2.5-3B-Instruct
+          purpose: Pre-filter — classifies query type before hitting 7B
+          latency_target: <300ms
+          runtime: Ollama
+          command: "ollama pull qwen2.5:3b"
+          triggers:
+            - WhatsApp message arrives
+            - User types in CRM search
+            - Support ticket submitted
+          outputs:
+            - intent_label (lead_query / dashboard_query / kb_question / support_ticket)
+            - confidence_score (0.0 - 1.0)
+          escalate_to_7b_if: confidence < 0.9
+
+        primary_decision_maker:
+          model: Qwen2.5-7B-Instruct
+          purpose: Decides which components to show, calls tools, handles RAG
+          latency_target: 300-800ms
+          runtime: vLLM (production) / Ollama (dev)
+          command: "ollama pull qwen2.5:7b"
+          vllm_command: >
+            python -m vllm.entrypoints.openai.api_server
+            --model Qwen/Qwen2.5-7B-Instruct
+            --tensor-parallel-size 2
+          context_window: 128K
+          capabilities:
+            - tool_calling: true
+            - multilingual: true
+            - languages: [English, Tamil, Hinglish]
+            - structured_output: true
+            - rag_grounding: true
+          handles_modules: [MOD-A1, MOD-A2, MOD-B1, MOD-C1, MOD-F1]
+          concurrent_sessions:
+            minimum: 20-30
+            enterprise: 200-500+
+
+        dashboard_narrator:
+          model: Mistral-7B-Instruct-v0.3
+          purpose: Generates concise dashboard narrative text
+          latency_target: 200-400ms
+          runtime: Ollama
+          command: "ollama pull mistral:7b"
+          handles_modules: [MOD-D2, MOD-C2, MOD-D5, MOD-E3]
+          output_style: concise, no verbosity, scannable
+          deployment: always-on, dedicated instance
+
+        batch_insight_generator:
+          model: Qwen2.5-32B-Instruct
+          purpose: Generates daily top 5 insights and long-form content
+          latency_target: 10-30s (batch acceptable)
+          runtime: Ollama (dedicated RTX 4090 / A6000)
+          command: "ollama pull qwen2.5:32b"
+          context_window: 128K
+          handles_modules: [MOD-D1, MOD-D3, MOD-D4, MOD-E1]
+          deployment:
+            mode: scheduled_batch
+            schedule: "0 6 * * *"  # daily at 6am
+            trigger_also_on: [kb_approval, performance_review_request]
+
+    phase_2:
+      name: UI Code Generation
+      description: LLM writes new component code matching our design system
+      status: future_development
+
+      models:
+        primary_coder:
+          model: Qwen2.5-Coder-7B
+          purpose: Day-to-day component generation for developers
+          latency_target: 2-10s (dev time, acceptable)
+          runtime: Ollama / Continue (VS Code extension)
+          command: "ollama pull qwen2.5-coder:7b"
+          context_required:
+            - component_catalog_yaml
+            - design_tokens
+            - 2_similar_existing_components
+            - relevant_business_rules_from_rag
+          output: TypeScript React component + props interface
+
+        high_quality_coder:
+          model: DeepSeek-Coder-V2
+          purpose: Complex multi-part components with state management
+          runtime: Ollama
+          command: "ollama pull deepseek-coder-v2"
+          use_when:
+            - Qwen2.5-Coder output is insufficient
+            - Component has complex state logic
+            - Must exactly match existing pattern
+
+        large_scale_coder:
+          model: Qwen2.5-Coder-32B
+          purpose: Full page/screen generation with embedded business logic
+          runtime: Ollama (requires RTX 4090)
+          command: "ollama pull qwen2.5-coder:32b"
+          use_when:
+            - Full dashboard screen generation
+            - Component embeds multiple YAML business rules
+            - User: "Generate a complete Manager dashboard"
+
+  knowledge_base:
+    rag_store_1:
+      name: crm_rules
+      purpose: Business rules, SLA config, role permissions, stage definitions
+      source:
+        - sellbot-2_0.yaml (sections 1-5, 9, 10)
+        - sellbot-2_0-local-llm-architecture.yaml (module definitions)
+      embedding_model: intfloat/multilingual-e5-large
+      dimensions: 1024
+      vector_db: Qdrant
+      collection: crm_rules
+      retrieval_at: every LLM call (top 5 relevant chunks)
+      update_trigger: YAML spec changes
+
+    rag_store_2:
+      name: kb_documents
+      purpose: Approved Mother Documents for WhatsApp KB Q&A (MOD-A2)
+      source: PS-8 approved documents (FAQs, scripts, objection handling)
+      embedding_model: intfloat/multilingual-e5-large
+      dimensions: 1024
+      vector_db: Qdrant
+      collection: kb_documents
+      retrieval_at: WhatsApp KB questions only
+      update_trigger: KB document approved in PS-8 workflow
+      hallucination_rule: LLM answers ONLY from retrieved chunks — no exceptions
+
+  infrastructure:
+    vector_db:
+      tool: Qdrant
+      deploy: "docker run -p 6333:6333 qdrant/qdrant"
+      url: "http://localhost:6333"
+
+    inference_backend_dev:
+      tool: Ollama
+      install: "curl -fsSL https://ollama.com/install.sh | sh"
+      api_url: "http://localhost:11434/v1"
+      compatible_with: OpenAI API format
+
+    inference_backend_production:
+      tool: vLLM
+      install: "pip install vllm"
+      api_url: "http://localhost:8000/v1"
+      config:
+        model: Qwen/Qwen2.5-7B-Instruct
+        tensor_parallel_size: 2
+        max_model_len: 128000
+        enable_chunked_prefill: true
+
+    frontend_framework:
+      tool: Vercel AI SDK (AI SDK 5.0)
+      approach: streamUI + tool calling
+      compatible_with: Ollama OpenAI-compatible endpoint
+      install: "npm install ai @ai-sdk/openai zod"
+
+    agent_framework_option:
+      tool: CopilotKit
+      use_when: Need full agentic UI with human-in-the-loop
+      install: "npm install @copilotkit/react-ui @copilotkit/react-core"
+
+    orchestration:
+      tool: LangChain (Python)
+      use_when: Complex multi-step agent workflows (MOD-D1 daily insights pipeline)
+      ollama_integration: langchain_ollama.ChatOllama
+
+  hardware:
+    minimum_viable:
+      gpu: "1x NVIDIA RTX 4090"
+      vram: 24GB
+      ram: 64GB
+      concurrent_sessions: 5-10
+      models_loaded: [Qwen2.5-3B, Qwen2.5-7B, Mistral-7B]
+
+    recommended_production:
+      gpu: "2x NVIDIA RTX 4090"
+      vram: 48GB
+      ram: 128GB
+      concurrent_sessions: 20-30
+      models_loaded: [Qwen2.5-3B, Qwen2.5-7B, Mistral-7B, Qwen2.5-32B]
+      total_vram_used_q4: "~34GB"
+
+    enterprise:
+      gpu: "4x A6000 or 2x A100"
+      vram: "192GB or 160GB"
+      ram: 256GB+
+      concurrent_sessions: 200-500+
+
+  validation:
+    approach: Zod schema validation on every LLM tool call output
+    rule: No LLM output touches CRM state without schema validation
+    on_failure: render FallbackComponent, log error, never expose to user
+    critical_modules: [MOD-A2, MOD-B1, MOD-C1]  # customer-facing — zero tolerance
+
+  why_local_llm:
+    privacy: CRM data (lead names, financials, client data) never leaves infra
+    cost: No per-token fees — fixed hardware cost
+    latency: No network round-trip — <300ms routing achievable
+    compliance: GDPR/CCPA — data processing stays controlled
+    offline: CRM works even if internet is slow or down
+    multilingual: Local models support Tamil + Hinglish without API dependency
